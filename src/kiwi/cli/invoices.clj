@@ -7,6 +7,7 @@
             [kiwi.cli.prompt :as prompt]
             [kiwi.lib.money :as money]
             [kiwi.pdf.view :as view]
+            [kiwi.service.checks :as checks]
             [kiwi.service.clients :as clients]
             [kiwi.service.invoices :as invoices]
             [kiwi.service.settings :as settings]
@@ -90,11 +91,16 @@
                                            (catch java.time.format.DateTimeParseException _
                                              (fail "Use a date like 2026-12-26.")))
                                       %))
+        answer (prompt/ask-checked "🔢 Invoice number (Enter for the usual, none to leave it off)"
+                                   (str (if (:no-number given) "none" (:number given)))
+                                   #(if (= "none" %) % (or (checks/own-number! %) "")))
         note (prompt/ask-lines "📝 Note (optional)" (str (or (:note given) (:note config))))
         payment (prompt/ask-lines "💳 Payment details" (str (or (:payment given) (:payment config))))]
     (merge given
            {:client-id client-id :currency code :items items :discount discount :tax tax
-            :due due :po po :date date :note note :payment payment})))
+            :due due :po po :date date :note note :payment payment
+            :number (when-not (= "none" answer) answer)
+            :no-number (= "none" answer)})))
 
 (def ^:private new-options
   {:spec {:item {:coerce [:string]}
@@ -104,6 +110,8 @@
           :due {:coerce :string}
           :date {:coerce :string}
           :po {:coerce :string}
+          :number {:coerce :string}
+          :no-number {:coerce :boolean}
           :note {:coerce :string}
           :payment {:coerce :string}
           :style {:coerce :string}

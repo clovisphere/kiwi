@@ -127,3 +127,10 @@
 (deftest french-says-premier
   (let [date #(:date (view/view (assoc sample-invoice :lang "fr" :date %)))]
     (is (= ["1er janvier 2027" "2 janvier 2027"] (map date ["2027-01-01" "2027-01-02"])))))
+
+(deftest a-hidden-number-is-not-printed
+  (is (= "" (:number (view/view (assoc sample-invoice :no-number true)))))
+  (doseq [style ["classic" "fresh" "bold"]]
+    (let [invoice (assoc sample-invoice :style style :no-number true)]
+      ;; two invoices that differ only in the hidden number look the same
+      (is (= (first-page invoice) (first-page (assoc invoice :number "OTHER-9"))) style))))

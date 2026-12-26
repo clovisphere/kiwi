@@ -147,6 +147,8 @@ invoices/ACME-261226-001.pdf
 - Numbers are `<CLIENT ID>-<yymmdd>-<3 digits>`, counted per client and restarting each
   month. `config.edn` can raise the next count, to continue from your current generator. An existing invoice is
   never overwritten.
+- For one invoice you can type your own number (safe as a file name, never one already taken)
+  or leave it off the PDF; a hidden number is still the file's name.
 - Money uses exact decimals, never floating point. Line totals and tax are rounded
   half-up to the currency's decimals.
 

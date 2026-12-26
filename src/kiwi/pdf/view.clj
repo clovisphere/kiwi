@@ -53,7 +53,7 @@
         date #(lang/date code (LocalDate/parse %))
         rated (fn [label rate] (str label " (" (lang/percent code (lang/number code (plain rate))) ")"))]
     {:labels labels
-     :number (:number invoice)
+     :number (if (:no-number invoice) "" (:number invoice))
      :date (date (:date invoice))
      :due-date (date (:due-date invoice))
      :po (:po invoice)

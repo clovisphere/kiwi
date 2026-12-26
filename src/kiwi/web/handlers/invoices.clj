@@ -20,9 +20,10 @@
                         (:item-unit params) (:item-price params))
                    (remove #(every? str/blank? [(:description %) (:qty %) (:price %)])))]
     (merge
-     (into {} (for [k [:client-id :currency :discount :tax :due :po :date :style :lang]]
+     (into {} (for [k [:client-id :currency :discount :tax :due :po :date :style :lang :number]]
                 [k (field params k)]))
-     {:items (vec items)}
+     {:items (vec items)
+      :no-number (= "on" (field params :no-number))}
      ;; browsers send textarea line breaks as CRLF
      (into {} (for [k [:note :payment] :when (contains? params k)]
                 [k (str/replace (field params k) "\r\n" "\n")])))))
@@ -82,7 +83,7 @@
     (let [invoice (invoices/build home (invoice-request params) (LocalDate/now))]
       (fs/with-temp-dir [dir {:prefix "kiwi-preview-"}]
         (let [out (str (fs/path dir "preview.pdf"))]
-          (invoices/render! home (assoc invoice :number "PREVIEW") out)
+          (invoices/render! home (update invoice :number #(or % "PREVIEW")) out)
           (http/response 200 "application/pdf" (fs/read-all-bytes out)))))
     (catch clojure.lang.ExceptionInfo e
       (layout/page 400 "Preview" (layout/error-box (ex-message e))))))

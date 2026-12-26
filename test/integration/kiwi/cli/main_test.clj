@@ -82,7 +82,7 @@
   (let [[code out] (run ["acme" ""                        ; client, currency
                          "Consulting" "12h" "80"          ; a new item
                          ""                               ; no more items
-                         "" "" "" "" "" "" ""]            ; discount tax due po date note payment
+                         "" "" "" "" "" "" "" ""]         ; discount tax due po date number note payment
                         "new")]
     (is (= 0 code) out)
     (is (= [960.00M "KES" 0M 0M ""]
@@ -91,7 +91,7 @@
 (deftest guided-invoice-offers-what-was-billed-before
   (set-up!)
   (run [] "new" "acme" "--item" "Consulting, 1h @ 80" "--tax" "16")
-  (let [[code out] (run ["" "1" "3" "" "" "" "" "" "" "" "" ""] "new" "acme" "--style" "bold")
+  (let [[code out] (run ["" "1" "3" "" "" "" "" "" "" "" "" "" ""] "new" "acme" "--style" "bold")
         invoice (last (invoices))]
     (is (= 0 code) out)
     (is (str/includes? out "1) Consulting"))
@@ -101,7 +101,7 @@
 
 (deftest a-slip-while-typing-asks-again-and-running-out-of-input-stops
   (set-up!)
-  (let [[code out] (run ["acme" "" "Consulting" "lots" "2" "5" "" "" "abc" "" "" "" "" "" ""] "new")]
+  (let [[code out] (run ["acme" "" "Consulting" "lots" "2" "5" "" "" "abc" "" "" "" "" "" "" ""] "new")]
     (is (= 0 code) out)
     (is (= 10.00M (:total (first (invoices))))))
   (let [[code out] (run ["acme"] "new")]
@@ -152,9 +152,18 @@
 
 (deftest guided-invoice-keeps-the-flags-you-gave
   (set-up!)
-  (let [[code out] (run ["" "Consulting" "1" "100" "" "" "" "" "" "" "" ""]
+  (let [[code out] (run ["" "Consulting" "1" "100" "" "" "" "" "" "" "" "" ""]
                         "new" "acme" "--tax" "16" "--discount" "10" "--due" "45" "--po" "PO-9")
         invoice (first (invoices))]
     (is (= 0 code) out)
     (is (= [16M 10M "PO-9" 104.40M] ((juxt :tax-rate :discount-rate :po :total) invoice)))
     (is (= (str (.plusDays (java.time.LocalDate/parse (:date invoice)) 45)) (:due-date invoice)))))
+
+(deftest the-number-can-be-typed-or-left-off
+  (set-up!)
+  (is (zero? (first (run [] "new" "acme" "--item" "x, 1 @ 5" "--number" "A-7"))))
+  (is (zero? (first (run [] "new" "acme" "--item" "x, 1 @ 5" "--no-number"))))
+  (is (= [["A-7" false] [true true]]
+         (map (fn [{:keys [number no-number]}]
+                [(if no-number (str/starts-with? number "ACME-") number) (boolean no-number)])
+              (sort-by :no-number (invoices))))))

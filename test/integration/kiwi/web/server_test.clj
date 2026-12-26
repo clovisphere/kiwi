@@ -152,3 +152,12 @@
   (let [page (:body (request :get "/new"))
         invoice-form (subs page (str/index-of page "id=\"invoice\""))]
     (is (str/includes? (re-find #"<button[^>]*type=\"submit\"[^>]*>" invoice-form) "disabled"))))
+
+(deftest the-form-can-set-or-leave-off-the-number
+  (post "/invoices" (assoc form :number "A-7"))
+  (post "/invoices" (assoc form :no-number "on"))
+  (is (= #{["A-7" false] [true true]}
+         (set (map (fn [{:keys [number no-number]}]
+                     [(if no-number (str/starts-with? number "ACME-") number) (boolean no-number)])
+                   (invoices)))))
+  (is (= 200 (:status (request :get "/invoices/A-7.pdf")))))

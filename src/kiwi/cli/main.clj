@@ -16,7 +16,7 @@
   kiwi new                  make an invoice, question by question
   kiwi new <id> --item \"Consulting, 12h @ 80\" [--item ...]
        [--tax 16] [--discount 10] [--currency USD] [--due 30] [--date 2026-12-20]
-       [--po PO-77] [--note ...] [--payment ...] [--style fresh|classic|bold] [--lang en|fr]
+       [--number A-7 | --no-number] [--po PO-77] [--note ...] [--payment ...] [--style fresh|classic|bold] [--lang en|fr]
   kiwi list
   kiwi copy <number>        same client and items, today's date
   kiwi void <number>        keep the number, stamp it VOID

@@ -33,3 +33,11 @@
     (when-not (and (int? number) (<= minimum number maximum))
       (fail label " must be a whole number from " minimum " to " maximum ", got: " value))
     number))
+
+(defn own-number!
+  "A number you typed yourself, or nil. It names the files too, so it is kept plain."
+  [value]
+  (when-let [number (not-empty (str/trim (str value)))]
+    (when-not (re-matches #"[A-Za-z0-9][A-Za-z0-9._-]{0,39}" number)
+      (fail "An invoice number is up to 40 letters, digits, dots, dashes or underscores, got: " number))
+    number))

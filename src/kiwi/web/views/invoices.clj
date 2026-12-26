@@ -70,6 +70,12 @@
                                    (str " (last time: " (:tax-rate recent) ")")))
                     "tax" (str (:tax values)) {:inputmode "decimal" :placeholder "0"})]
             [:div.pair
+             (input "Invoice number" "number" (:number values) {:placeholder "Leave empty for the usual"})
+             [:label "On the PDF"
+              [:span [:input (cond-> {:type "checkbox" :name "no-number"}
+                               (:no-number values) (assoc :checked true))]
+               " Leave the number off"]]]
+            [:div.pair
              (input "Date" "date" (:date values) {:type "date"})
              (input "Due in days" "due" (str (:due values)) {:inputmode "numeric" :placeholder (:due config)})]
             [:div.pair

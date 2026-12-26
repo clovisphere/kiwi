@@ -21,6 +21,7 @@ tr.void td.actions { text-decoration: none; }
 .tag { margin-left: .5rem; font-size: .7rem; font-weight: 700; color: #b02a2a; }
 label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: .7rem; }
 input, select, textarea { display: block; width: 100%; margin-top: .2rem; padding: .45rem .6rem; font: inherit; color: var(--ink); border: 1px solid #cfd5c6; border-radius: 8px; background: #fff; }
+input[type=checkbox] { display: inline; width: auto; margin: 0 .2rem 0 0; vertical-align: middle; }
 button { font: inherit; padding: .45rem .9rem; border: 1px solid #cfd5c6; border-radius: 999px; background: #fff; cursor: pointer; }
 button.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
 button:disabled { opacity: .6; }

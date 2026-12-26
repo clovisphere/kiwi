@@ -2,11 +2,12 @@
   "The files of issued invoices: an EDN and a PDF per number."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
+            [kiwi.lib.errors :refer [fail]]
             [kiwi.store.files :as files])
   (:import (java.nio.file FileAlreadyExistsException)))
 
-;; ACME-261226-001; looser than that so invoices numbered the older ways are still found
-(def ^:private number-pattern #"[A-Z0-9-]+-\d{3,}")
+;; anything that is safe as a file name: ACME-261226-001, or a number you typed yourself
+(def ^:private number-pattern #"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 (defn file
   "Where invoice `number` keeps its `extension` file."
@@ -62,6 +63,19 @@
                     :when n]
                 (parse-long n))]
     (max at-least (inc (apply max 0 taken)))))
+
+(defn claim-own-number!
+  "Take a number you typed, unless an invoice or a PDF already has it."
+  [home number]
+  (fs/create-dirs (fs/path home "invoices"))
+  (let [taken! #(fail "There is already an invoice " number ".")]
+    (when (fs/exists? (file home number "pdf"))
+      (taken!))
+    (try
+      (fs/create-file (file home number "edn"))
+      number
+      (catch FileAlreadyExistsException _
+        (taken!)))))
 
 (defn claim-number!
   "Take the client's next free number by creating its file, so two invoices can never share

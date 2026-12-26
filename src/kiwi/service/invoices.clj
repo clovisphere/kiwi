@@ -74,7 +74,8 @@
 
 (defn build
   "A checked invoice with its totals but no number yet. Saves nothing."
-  [home {:keys [client-id items currency discount tax due po date note style payment] :as request} today]
+  [home {:keys [client-id items currency discount tax due po date note style payment number no-number]
+         :as request} today]
   (let [config (settings/config! home)
         client (clients/find! home client-id)
         currency (checks/known-currency! (or (not-empty currency)
@@ -91,7 +92,10 @@
         sums (money/totals items discount-rate tax-rate (:decimals (currency/lookup currency)))]
     (merge
      sums
-     {:date (str issued)
+     (when-let [own (checks/own-number! number)]
+       {:number own})
+     {:no-number (boolean no-number)
+      :date (str issued)
       :due-date (str (.plusDays issued days))
       :currency currency
       :po (str/trim (str po))
@@ -115,13 +119,17 @@
   "Make the invoice: take a number, write the PDF and save. A failure leaves nothing behind."
   [home request today]
   (let [invoice (build home request today)
-        number (store/claim-number! home (:client-id request) (:date invoice)
-                                    (:next-number (settings/config! home)))
+        own (:number invoice)
+        number (if own
+                 (store/claim-own-number! home own)
+                 (store/claim-number! home (:client-id request) (:date invoice)
+                                      (:next-number (settings/config! home))))
         invoice (assoc invoice :number number)]
     (try
       (render! home invoice (store/file home number "pdf"))
       (store/save! home invoice)
-      (settings/number-used! home)
+      (when-not own
+        (settings/number-used! home))
       invoice
       (catch Exception e
         (store/discard! home number)
@@ -141,7 +149,8 @@
 (defn edit-request
   "Everything needed to make this invoice again, as it was."
   [home number]
-  (let [{:keys [client items currency discount-rate tax-rate date due-date po note style payment lang]}
+  (let [{:keys [client items currency discount-rate tax-rate date due-date po note style payment lang
+                no-number]}
         (invoice! home number)]
     {:client-id (:id client)
      :items (mapv #(select-keys % [:description :qty :unit :price]) items)
@@ -150,6 +159,7 @@
      :tax tax-rate
      :due (.between ChronoUnit/DAYS (LocalDate/parse date) (LocalDate/parse due-date))
      :po po
+     :no-number (boolean no-number)
      :date date
      :note note
      :style style

@@ -242,3 +242,26 @@
   (is (refused? #"picture" #(settings/set-logo! *home* "logo.png" (.getBytes "not a picture"))))
   (is (nil? (:logo (settings/load-config *home*))))
   (is (:number (issue!))))
+
+(deftest your-own-number-names-the-invoice
+  (let [invoice (issue! (assoc request :number "PO.2026_7"))]
+    (is (= "PO.2026_7" (:number invoice)))
+    (is (invoices/pdf-path *home* "PO.2026_7"))
+    (is (= ["PO.2026_7"] (map :number (invoices/all *home*))))
+    ;; it used none of the usual count
+    (is (= "ACME-261226-001" (:number (issue!))))))
+
+(deftest a-number-that-is-taken-or-unsafe-is-refused-and-nothing-changes
+  (issue! (assoc request :number "A-1"))
+  (let [pdf #(vec (fs/read-all-bytes (invoices/pdf-path *home* "A-1")))
+        before (pdf)]
+    (is (refused? #"already" #(issue! (assoc request :number "A-1"))))
+    (is (= before (pdf))))
+  (doseq [number ["2026/004" "../config" "a b"]]
+    (is (refused? #"letters, digits" #(issue! (assoc request :number number))) number))
+  (is (= 1 (count (invoices/all *home*)))))
+
+(deftest a-hidden-number-is-still-kept-and-stays-hidden-on-copies
+  (let [invoice (issue! (assoc request :no-number true))]
+    (is (= "ACME-261226-001" (:number invoice)))
+    (is (:no-number (issue! (invoices/copy-request *home* (:number invoice)))))))

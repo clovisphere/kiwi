@@ -70,6 +70,8 @@ kiwi new acme --item "Consulting, 12h @ 80" --item "Hosting, 1 @ 40" --tax 16
 | `--due 30` | days until payment is due |
 | `--date 2026-12-20` | a date other than today |
 | `--po PO-77` | the client's purchase order number |
+| `--number A-7` | your own invoice number instead of the usual one |
+| `--no-number` | leave the number off the PDF (kiwi still lists it) |
 | `--note "..."`, `--payment "..."` | replace your usual text; `""` leaves it off |
 | `--style bold` | `fresh`, `classic` or `bold` |
 | `--lang fr` | `en` or `fr` |
@@ -138,6 +140,16 @@ kiwi logo --remove                # back to kiwi's
 ```
 
 It applies to new invoices; older ones keep the logo they had.
+
+## Change or hide the invoice number
+
+kiwi fills in a number for you. To use your own for one invoice, pass `--number A-7` or type it
+in the form's **Invoice number** box: letters, digits, dots, dashes and underscores. A number
+that is already taken is refused.
+
+To send an invoice with no number on it, pass `--no-number` or tick **Leave the number off**.
+kiwi still numbers it privately, so `kiwi list`, `open` and `void` work as usual. An issued
+invoice keeps its number: to change it, void the invoice and make a new one.
 
 ## Carry on from your old numbering
 

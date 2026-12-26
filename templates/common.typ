@@ -32,7 +32,7 @@
 
 #let meta(fill, soft, number-fill) = align(right)[
   #text(size: title-size, weight: "bold", fill: fill)[#data.labels.invoice] \
-  #text(weight: "semibold", fill: number-fill, data.number) \
+  #if data.number != "" [ #text(weight: "semibold", fill: number-fill, data.number) \ ]
   #text(fill: soft)[#data.labels.issued #data.date]
   #if data.po != "" [ \ #text(fill: soft)[#data.labels.po#data.po]]
 ]
@@ -143,7 +143,7 @@
 })
 
 #let invoice(theme, top) = {
-  set document(title: data.number)
+  set document(title: if data.number != "" { data.number } else { data.labels.invoice })
   set page(
     paper: "a4",
     margin: (top: margin, x: margin, bottom: 24mm),
@@ -155,7 +155,7 @@
       v(-1.5mm)
       grid(
         columns: (1fr, auto),
-        [#data.number · #data.sender.name],
+        [#if data.number != "" [#data.number · ]#data.sender.name],
         if pages > 1 [#data.labels.page #counter(page).get().first() #data.labels.of #pages] else [#data.sender.email],
       )
     },
