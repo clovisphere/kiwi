@@ -6,6 +6,22 @@
 
 <p align="center">Good-looking invoices, quickly, from your terminal or a local web page.</p>
 
+<p align="center"><a href="HOWTO.md">How to…</a> · <a href="#-install">Install</a> · <a href="#-your-first-invoice">First invoice</a></p>
+
+<p align="center">
+  <img src="docs/images/web.png" alt="The kiwi web page: an invoice form with the PDF previewed beside it" width="820">
+</p>
+
+## ✨ What it does
+
+- ⚡ One line, a few questions, or one web form, then a numbered PDF
+- 🎨 Three styles, with your logo or kiwi's
+- 💱 Any currency, suggested from your country
+- 🇫🇷 Invoices in English or French
+- 🧠 Remembers what you billed each client
+- 💳 Tidy payment boxes, with ready-made M-Pesa ones in Kenya
+- 🔒 Runs on your machine only: your data stays in a folder you own
+
 ## 🎨 Styles
 
 | `classic` | `fresh` (default) | `bold` |
@@ -32,7 +48,8 @@ mise gets the versions kiwi is developed with. To have them on your `PATH` in ev
 git clone https://github.com/clovisphere/kiwi.git
 cd kiwi
 make install                                  # checks the two tools are there
-ln -s "$PWD/bin/kiwi" ~/.local/bin/kiwi       # any folder on your PATH will do
+mkdir -p ~/.local/bin
+ln -s "$PWD/bin/kiwi" ~/.local/bin/kiwi       # or any other folder on your PATH
 ```
 
 ## 🧾 Your first invoice
@@ -52,66 +69,35 @@ Or in one line:
 kiwi new acme --item "Consulting, 12h @ 80" --item "Hosting, 1 @ 40" --tax 16
 ```
 
-An item is `description, quantity @ price`; add `h` to the quantity for hours. Write figures
-without thousands separators (`8000`, not `8,000`). Other flags: `--discount`, `--currency`,
-`--due` (days), `--date`, `--po`, `--note`, `--payment`, `--style`, `--lang`.
-
 ## ⌨️ Commands
 
 | Command | What it does |
 |---|---|
+| `kiwi new` | make an invoice |
 | `kiwi list` | every invoice, newest last |
-| `kiwi open INV-2026-001` | opens the PDF |
-| `kiwi copy INV-2026-001` | same client and items, today's date, new number |
-| `kiwi void INV-2026-001` | keeps the number and stamps the PDF VOID |
-| `kiwi client list` | your clients |
-| `kiwi logo ~/logo.png` | your own logo (PNG, JPG or SVG); `--remove` for kiwi's |
-| `kiwi serve` | the web page, on this computer only |
-| `kiwi help` | everything |
+| `kiwi open INV-2026-001` | open the PDF |
+| `kiwi copy INV-2026-001` | bill the same again, with a new number |
+| `kiwi void INV-2026-001` | keep the number, stamp the PDF VOID |
+| `kiwi client add acme`, `kiwi client list` | your clients |
+| `kiwi logo ~/logo.png` | your own logo; `--remove` for kiwi's |
+| `kiwi serve` | the web page, at http://127.0.0.1:8080 |
+| `kiwi help` | every flag |
 
-An issued invoice is never edited or deleted. To correct one from the command line, void it
-and make a new one.
-
-## 🌐 In the browser
-
-```sh
-kiwi serve               # then open http://127.0.0.1:8080
-```
-
-One form with the PDF previewed beside it as you type. **Edit** on an invoice opens the same
-form filled in; saving issues a new number and voids the old one.
+The [how-to guide](HOWTO.md) covers fixing mistakes, payment details, numbering, backups and
+more.
 
 ## 🇫🇷 French invoices
 
-Invoices print in English or French. Set yours in `kiwi init`, one per client in
-`kiwi client add`, or one invoice with `--lang fr`. The command and the web page stay in
-English, and what you type is printed as typed.
+Give a client `fr`, or add `--lang fr` to one invoice.
 
 <img src="docs/images/french.png" alt="Sample invoice in French" width="260">
 
-## 💳 How payment details are laid out
-
-Each method of payment gets its own block. Write a title, then `Label: value` lines, and leave
-a blank line between methods:
-
-```
-M-PESA
-Paybill: 000000
-Account: INV-2026-014
-
-Bank transfer
-Bank: Example Bank
-Account no.: 0000000000
-```
-
 ## 📁 Your data
 
-Everything lives in `~/.kiwi/` (set `KIWI_HOME` to move it): plain text files plus the PDFs.
-Back up that folder. Already numbering invoices elsewhere? `kiwi init` and the settings page show the next number;
-raise it to carry on from there.
+Everything lives in `~/.kiwi/`: plain text files and the PDFs. Back up that folder.
 
-Ideas for later are in [TODO.md](TODO.md), and the [design](docs/superpowers/specs/2026-12-26-kiwi-design.md)
-explains the choices.
+Ideas for later are in [TODO.md](TODO.md), and the
+[design](docs/superpowers/specs/2026-12-26-kiwi-design.md) explains the choices.
 
 ## 🛠️ Contributing
 
