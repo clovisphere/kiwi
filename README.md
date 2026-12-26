@@ -118,7 +118,7 @@ explains the choices.
 Run `make` to see every command, and `make install` once to turn on the Git hooks. `make test`
 runs the tests and `make lint` checks the code
 (it also needs [clj-kondo](https://github.com/clj-kondo/clj-kondo)). See [AGENTS.md](AGENTS.md)
-and [STYLES.md](STYLES.md).
+and [STYLES.md](STYLES.md). Developer tools live in [scripts/](scripts/README.md).
 
 ## 🔤 Credits
 

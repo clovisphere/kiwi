@@ -44,6 +44,7 @@ src/kiwi/
   pdf/                   # the words on the page, and Typst
   lib/                   # small pure helpers: money, currency, lang, payment
 resources/               # currency list, web page CSS and JavaScript
+scripts/                 # developer tools, such as the sample invoices
 templates/               # the invoice styles: classic, fresh, bold
 assets/logo.svg          # kiwi's logo: README, favicon, default on invoices
 fonts/                   # bundled fonts and their licence

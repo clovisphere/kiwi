@@ -1,4 +1,4 @@
-{:paths ["src" "resources" "dev" "test/unit" "test/integration" "test/e2e"]
+{:paths ["src" "resources" "scripts" "test/unit" "test/integration" "test/e2e"]
  :tasks
  {:requires ([babashka.fs :as fs]
              [clojure.string :as str]
@@ -21,4 +21,4 @@
                     ((requiring-resolve (if (= ["fix"] *command-line-args*)
                                           'cljfmt.tool/fix
                                           'cljfmt.tool/check))
-                     {:paths ["src" "dev" "test" "bb.edn"]}))}}}
+                     {:paths ["src" "scripts" "test" "bb.edn"]}))}}}

@@ -66,7 +66,7 @@ test:
 lint:
 	@echo "🔍 Looking closely..."
 	@bb format $(if $(FIX),fix)
-	@clj-kondo --lint src dev test
+	@clj-kondo --lint src scripts test
 	@echo "✅ Spotless"
 
 # --------------------------
