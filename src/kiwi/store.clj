@@ -71,6 +71,14 @@
 
 ;; --- settings and clients
 
+(defn check-setting
+  "The value to save for a setting, or an error saying what is wrong with it. Saves nothing."
+  [field value]
+  (case field
+    :due (whole! value "Due days" 0 3650)
+    :next-number (whole! value "The next invoice number" 1 999999)
+    :style (known-style! value)))
+
 (defn load-config
   "Your details and defaults, or nil before the first `kiwi init`."
   [home]
@@ -82,9 +90,8 @@
   (let [config (merge config-defaults config)]
     (required! config "Your business")
     (known-currency! (:currency config))
-    (known-style! (:style config))
-    (whole! (:due config) "Due days" 0 3650)
-    (whole! (:next-number config) "The next invoice number" 1 999999)
+    (doseq [field [:style :due :next-number]]
+      (check-setting field (field config)))
     (write-edn! (str (fs/path home "config.edn")) config)
     config))
 

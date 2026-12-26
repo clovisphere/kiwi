@@ -1,0 +1,22 @@
+#!/bin/sh
+# Runs kiwi from wherever you are, including through a symlink on your PATH.
+script=$0
+while [ -L "$script" ]; do
+  target=$(readlink "$script")
+  case $target in
+    /*) script=$target ;;
+    *) script=$(dirname "$script")/$target ;;
+  esac
+done
+root=$(cd "$(dirname "$script")/.." && pwd)
+
+command -v bb >/dev/null 2>&1 || {
+  echo "❌ Babashka is missing. Install it: brew install borkdude/brew/babashka (https://babashka.org)" >&2
+  exit 1
+}
+command -v typst >/dev/null 2>&1 || {
+  echo "❌ Typst is missing. Install it: brew install typst (https://typst.app)" >&2
+  exit 1
+}
+
+exec bb --config "$root/bb.edn" --deps-root "$root" -m kiwi.cli "$@"
