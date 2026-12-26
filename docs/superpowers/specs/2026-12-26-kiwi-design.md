@@ -156,7 +156,9 @@ invoices/INV-2026-014.pdf
 approve the looks, with as many rounds as needed, before the CLI and web are built around it.
 
 ## Constraints
-- Babashka and Typst, both installed through mise, with versions pinned in the project.
+- Anyone can run it with little setup: only Babashka and Typst on the `PATH`, installed any way
+  (Homebrew, mise, a download). Fonts are bundled. `mise.toml` is optional.
+- A missing tool gives a message saying how to install it.
 - Runs on macOS.
 
 ## Testing

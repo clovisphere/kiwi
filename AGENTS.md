@@ -21,7 +21,9 @@ builds.
 
 ## Commands
 
-Tools are pinned in `mise.toml` (`mise install`).
+Running kiwi needs only Babashka (`bb`) and Typst on the `PATH`, installed in any way.
+`mise.toml` pins the versions we develop with; using mise is optional, and nothing may
+require it. Contributors also need clj-kondo and cljfmt for `make lint`.
 
 ```sh
 make test               # unit, integration and end-to-end tests; one level: LEVEL=unit
