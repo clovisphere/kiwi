@@ -1,0 +1,6 @@
+out/
+.superpowers/
+.cpcache/
+.clj-kondo/
+.lsp/
+.DS_Store
