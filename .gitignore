@@ -4,3 +4,4 @@ out/
 .clj-kondo/.cache/
 .lsp/
 .DS_Store
+.clj-kondo/imports/
