@@ -1,0 +1,8 @@
+#!/bin/sh
+# Checks the name of every branch being pushed. Deletions and tags are left alone.
+while read -r _ local_sha remote_ref _; do
+  case $local_sha in *[!0]*) ;; *) continue ;; esac
+  case $remote_ref in
+    refs/heads/*) "$(dirname "$0")/branch-name" "${remote_ref#refs/heads/}" || exit 1 ;;
+  esac
+done

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Fails unless the branch (the argument, or the current one) is main, development or <type>/<slug>.
+branch=${1:-$(git symbolic-ref --quiet --short HEAD)}
+# A detached HEAD (during a rebase, say) has no name to check.
+[ -z "$branch" ] && exit 0
+
+types='feat|fix|chore|test|docs|style|refactor|perf|ci|build|revert|experiment'
+if [ "$branch" = main ] || [ "$branch" = development ]; then
+  exit 0
+fi
+if [ "${#branch}" -le 50 ] && printf '%s\n' "$branch" | LC_ALL=C grep -Eq "^($types)/[a-z0-9]+(-[a-z0-9]+)*$"; then
+  exit 0
+fi
+
+echo "❌ Branch name '$branch' doesn't fit: <type>/<slug>, e.g. feat/invoice-edit (at most 50 characters)." >&2
+echo "   Rename it with: git branch -m <new-name>" >&2
+exit 1

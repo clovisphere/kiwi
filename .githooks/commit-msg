@@ -1,0 +1,16 @@
+#!/bin/sh
+# Fails unless the first line is a Conventional Commit of at most 72 characters.
+subject=$(grep -v '^#' "$1" | head -n 1)
+
+case $subject in
+  "Merge "* | "Revert \""* | "fixup! "* | "squash! "*) exit 0 ;;
+esac
+
+types='feat|fix|chore|test|docs|style|refactor|perf|ci|build|revert'
+if [ "${#subject}" -le 72 ] && printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9-]+\))?!?: [^ ].*[^.]$"; then
+  exit 0
+fi
+
+echo "❌ Commit message doesn't fit Conventional Commits: <type>(<scope>): <subject>" >&2
+echo "   e.g. feat(web): add the live preview (at most 72 characters, no final period)." >&2
+exit 1
