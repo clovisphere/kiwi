@@ -60,7 +60,7 @@
                     (assoc-in [:items 0 :description] trap))]
     (doseq [style ["classic" "fresh" "bold"]]
       (let [out (temp-pdf)]
-        (pdf/render! (assoc invoice :style style) out)
+        (pdf/render! (assoc invoice :style style :lang "fr") out)
         (is (pdf? out) style)))))
 
 (defn- first-page
@@ -93,3 +93,13 @@
   (with-redefs [pdf/typst-bin (constantly "no-such-typst")]
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Install"
                           (pdf/render! sample-invoice (temp-pdf))))))
+
+(deftest a-french-invoice-reads-as-french
+  (let [v (pdf/view (assoc sample-invoice :lang "fr" :total 1234567.5M :discount-rate 10M :discount 96M
+                           :client (assoc (:client sample-invoice) :tax-id "X1")))]
+    (is (= "1\u00a0234\u00a0567,50 KES" (:total v)))
+    (is (= "26 décembre 2026" (:date v)))
+    (is (= ["Facture" "Total à payer"] ((juxt :invoice :total-due) (:labels v))))
+    (is (= "Remise (10\u00a0%)" (:label (:discount v))))
+    (is (= "N° fiscal : X1" (last (:lines (:client v))))))
+  (is (= "Invoice" (:invoice (:labels (pdf/view sample-invoice))))))

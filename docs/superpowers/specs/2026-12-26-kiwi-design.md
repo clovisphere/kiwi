@@ -178,3 +178,10 @@ handling. The look is checked by eye.
 ## Left to the builder
 File and namespace layout, HTTP and HTML libraries, exact typography and accent color
 (subject to sign-off).
+
+## Languages
+
+Invoices print in English or French (`en`, `fr`). The language is the invoice's `--lang`, else
+the client's, else yours. French uses its own words, dates and figures (`1 234,50 USD`). Only
+the invoice is translated: the command and the web page stay in English. Text you type (items,
+notes, payment details) is printed as typed.

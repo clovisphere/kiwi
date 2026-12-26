@@ -122,7 +122,7 @@
 
 (deftest saving-settings-can-add-an-mpesa-block
   (is (= 303 (:status (post "/settings" {:name "Jane" :address "1 Sample Road" :email "" :tax-id ""
-                                         :currency "KES" :due "7" :style "bold" :note "" :next-number "5"
+                                         :currency "KES" :due "7" :style "bold" :lang "en" :note "" :next-number "5"
                                          :payment "" :add-method "paybill" :method-0 "123456" :method-1 "INV"}))))
   (is (= ["M-PESA\nPaybill: 123456\nAccount: INV" 7 "bold" 5]
          ((juxt :payment :due :style :next-number) (store/load-config *home*)))))
@@ -139,3 +139,8 @@
   (let [response (request :get "/favicon.svg")]
     (is (= "image/svg+xml" (get-in response [:headers "Content-Type"])))
     (is (= (slurp "assets/logo.svg") (slurp (:body response))))))
+
+(deftest picking-a-french-client-switches-the-invoice-language
+  (store/add-client! *home* {:id "fr" :name "Société" :address "Kinshasa" :lang "fr"})
+  (let [language #(:lang (json/parse-string (:body (request :get (str "/clients/" % "/recent"))) true))]
+    (is (= ["fr" "en"] [(language "fr") (language "acme")]))))

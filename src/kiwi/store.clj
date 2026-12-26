@@ -6,6 +6,7 @@
             [clojure.pprint :as pprint]
             [clojure.string :as str]
             [kiwi.currency :as currency]
+            [kiwi.lang :as lang]
             [kiwi.money :as money]
             [kiwi.pdf :as pdf])
   (:import (java.nio.file FileAlreadyExistsException)
@@ -18,7 +19,7 @@
   ["fresh" "classic" "bold"])
 
 (def ^:private config-defaults
-  {:email "" :tax-id "" :payment "" :note "" :logo nil :style "fresh" :due 14 :next-number 1})
+  {:email "" :tax-id "" :payment "" :note "" :logo nil :style "fresh" :lang "en" :due 14 :next-number 1})
 
 (def ^:private logo-types #{"png" "jpg" "jpeg" "svg"})
 
@@ -71,13 +72,19 @@
 
 ;; --- settings and clients
 
+(defn- known-lang! [code]
+  (when-not (some #(= code (first %)) lang/languages)
+    (fail "Unknown language: " code ". Choose en or fr."))
+  code)
+
 (defn check-setting
   "The value to save for a setting, or an error saying what is wrong with it. Saves nothing."
   [field value]
   (case field
     :due (whole! value "Due days" 0 3650)
     :next-number (whole! value "The next invoice number" 1 999999)
-    :style (known-style! value)))
+    :style (known-style! value)
+    :lang (known-lang! value)))
 
 (defn load-config
   "Your details and defaults, or nil before the first `kiwi init`."
@@ -90,7 +97,7 @@
   (let [config (merge config-defaults config)]
     (required! config "Your business")
     (known-currency! (:currency config))
-    (doseq [field [:style :due :next-number]]
+    (doseq [field [:style :lang :due :next-number]]
       (check-setting field (field config)))
     (write-edn! (str (fs/path home "config.edn")) config)
     config))
@@ -118,6 +125,7 @@
       (fail "There is already a client with id " id "."))
     (required! client "A client")
     (when (:currency client) (known-currency! (:currency client)))
+    (when (:lang client) (known-lang! (:lang client)))
     (write-edn! (str (fs/path home "clients.edn")) (conj existing client))
     client))
 
@@ -242,7 +250,7 @@
 
 (defn build-invoice
   "A checked invoice with its totals but no number yet. Saves nothing."
-  [home {:keys [client-id items currency discount tax due po date note style payment]} today]
+  [home {:keys [client-id items currency discount tax due po date note style payment] :as request} today]
   (let [config (config! home)
         client (client! home client-id)
         currency (known-currency! (or (not-empty currency)
@@ -265,6 +273,7 @@
       :po (str/trim (str po))
       :void false
       :style (known-style! (or (not-empty style) (:style config)))
+      :lang (known-lang! (or (not-empty (:lang request)) (:lang client) (:lang config)))
       :sender (select-keys config [:name :address :email :tax-id])
       :client (select-keys client [:id :name :address :email :tax-id])
       :discount-rate discount-rate
@@ -326,7 +335,7 @@
 (defn edit-request
   "Everything needed to make this invoice again, as it was."
   [home number]
-  (let [{:keys [client items currency discount-rate tax-rate date due-date po note style payment]}
+  (let [{:keys [client items currency discount-rate tax-rate date due-date po note style payment lang]}
         (invoice! home number)]
     {:client-id (:id client)
      :items (mapv #(select-keys % [:description :qty :unit :price]) items)
@@ -338,6 +347,7 @@
      :date date
      :note note
      :style style
+     :lang (or lang "en")
      :payment payment}))
 
 (defn copy-request

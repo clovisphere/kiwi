@@ -183,3 +183,14 @@
   (is (store/pdf-path *home* "INV-2026-001"))
   (is (nil? (store/pdf-path *home* "../config")))
   (is (nil? (store/pdf-path *home* "INV-2026-999"))))
+
+(deftest the-language-follows-the-request-then-the-client-then-you
+  (is (= "en" (:lang (store/build-invoice *home* request today))))
+  (store/add-client! *home* {:id "fr" :name "Société" :address "Lubumbashi" :lang "fr"})
+  (is (= "fr" (:lang (store/build-invoice *home* (assoc request :client-id "fr") today))))
+  (is (= "en" (:lang (store/build-invoice *home* (assoc request :client-id "fr" :lang "en") today))))
+  (store/save-config! *home* (assoc config :lang "fr"))
+  (is (= "fr" (:lang (store/build-invoice *home* request today))))
+  (is (refused? #"language" #(store/build-invoice *home* (assoc request :lang "xx") today)))
+  (let [original (issue! (assoc request :lang "en"))]
+    (is (= "en" (:lang (issue! (store/copy-request *home* (:number original))))))))

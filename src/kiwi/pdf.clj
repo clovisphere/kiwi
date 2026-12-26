@@ -4,25 +4,19 @@
             [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [kiwi.currency :as currency])
+            [kiwi.currency :as currency]
+            [kiwi.lang :as lang])
   (:import (java.time LocalDate)
-           (java.time.format DateTimeFormatter)
            (java.util Locale)))
 
 (def ^:private root
   (str (fs/parent (fs/parent (fs/parent (fs/absolutize *file*))))))
-
-(def ^:private date-format
-  (DateTimeFormatter/ofPattern "d MMM yyyy" Locale/US))
 
 (defn- money [amount decimals]
   (String/format Locale/US (str "%,." decimals "f") (to-array [(bigdec amount)])))
 
 (defn- plain [number]
   (.toPlainString (.stripTrailingZeros (bigdec number))))
-
-(defn- date [iso]
-  (.format (LocalDate/parse iso) date-format))
 
 (defn- lines [text]
   (if (str/blank? text) [] (str/split-lines (str/trim text))))
@@ -48,37 +42,42 @@
     []
     (map payment-block (str/split (str/trim text) #"\n\s*\n"))))
 
-(defn- party [{:keys [name address email tax-id]}]
+(defn- party [tax-label {:keys [name address email tax-id]}]
   {:name name
    :email (or email "")
    :lines (cond-> (lines address)
             (not (str/blank? email)) (conj email)
-            (not (str/blank? tax-id)) (conj (str "Tax ID: " tax-id)))})
+            (not (str/blank? tax-id)) (conj (str tax-label tax-id)))})
 
 (defn view
-  "The invoice as the strings printed on the page. Zero discount and tax are left out."
+  "The invoice as the strings printed on the page, in its language. Zero discount and tax are left out."
   [{:keys [currency items subtotal discount discount-rate tax tax-rate total] :as invoice}]
-  (let [decimals (:decimals (currency/lookup currency) 2)
-        amount #(money % decimals)]
-    {:number (:number invoice)
+  (let [code (:lang invoice "en")
+        labels (lang/labels code)
+        decimals (:decimals (currency/lookup currency) 2)
+        amount #(lang/number code (money % decimals))
+        date #(lang/date code (LocalDate/parse %))
+        rated (fn [label rate] (str label " (" (lang/percent code (lang/number code (plain rate))) ")"))]
+    {:labels labels
+     :number (:number invoice)
      :date (date (:date invoice))
      :due-date (date (:due-date invoice))
      :po (:po invoice)
      :void (boolean (:void invoice))
-     :sender (party (:sender invoice))
-     :client (party (:client invoice))
+     :sender (party (:tax-id labels) (:sender invoice))
+     :client (party (:tax-id labels) (:client invoice))
      :items (for [{:keys [description qty unit price] line :total} items]
               {:description description
-               :qty (str (plain qty) (when unit (str " " unit)))
+               :qty (str (lang/number code (plain qty)) (when unit (str " " unit)))
                :price (amount price)
                :amount (amount line)})
      :currency currency
      :subtotal (amount subtotal)
      :discount (when (pos? discount-rate)
-                 {:label (str "Discount (" (plain discount-rate) "%)") :amount (str "-" (amount discount))})
+                 {:label (rated (:discount labels) discount-rate) :amount (str "-" (amount discount))})
      :tax (when (pos? tax-rate)
-            {:label (str "Tax (" (plain tax-rate) "%)") :amount (amount tax)})
-     :total (str currency " " (amount total))
+            {:label (rated (:tax labels) tax-rate) :amount (amount tax)})
+     :total (lang/total code currency (amount total))
      :payment (payment-blocks (:payment invoice))
      :note (lines (:note invoice))}))
 

@@ -30,10 +30,11 @@
    "1 Sample Road" "Nairobi" ""          ; address
    "" ""                                 ; email, tax ID
    ""                                    ; currency: keep the suggestion
+   ""                                    ; invoice language
    "1,4" "123456" "INV" "Example Bank" "Jane Example" "0100" ; paybill and bank
    "" "" "" ""])                         ; note, due days, style, next number
 
-(def client-answers ["Acme Ltd" "2 Demo Street" "" "" "" ""])
+(def client-answers ["Acme Ltd" "2 Demo Street" "" "" "" "" ""])
 
 (defn- set-up! []
   (assert (zero? (first (apply run init-answers ["init"]))))
@@ -54,7 +55,7 @@
 (deftest running-init-again-keeps-everything-on-enter
   (set-up!)
   (let [before (store/load-config *home*)]
-    (is (zero? (first (apply run (repeat 12 "") ["init"]))))
+    (is (zero? (first (apply run (repeat 13 "") ["init"]))))
     (is (= before (store/load-config *home*)))))
 
 (deftest one-line-invoice
@@ -140,3 +141,10 @@
   ;; answers stop after the style question, before the last one
   (is (= 1 (first (apply run (pop init-answers) ["init"]))))
   (is (nil? (store/load-config *home*))))
+
+(deftest lang-flag-makes-a-french-invoice
+  (set-up!)
+  (let [[code out] (run [] "new" "acme" "--item" "Conseil, 1h @ 80" "--lang" "fr")]
+    (is (= 0 code) out)
+    (is (str/includes? out "80,00 KES"))
+    (is (= "fr" (:lang (first (invoices)))))))

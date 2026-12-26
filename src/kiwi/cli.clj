@@ -5,6 +5,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [kiwi.currency :as currency]
+            [kiwi.lang]
             [kiwi.money :as money]
             [kiwi.payment :as payment]
             [kiwi.pdf :as pdf]
@@ -21,7 +22,7 @@
   kiwi new                  make an invoice, question by question
   kiwi new <id> --item \"Consulting, 12h @ 80\" [--item ...]
        [--tax 16] [--discount 10] [--currency USD] [--due 30] [--date 2026-12-20]
-       [--po PO-77] [--note ...] [--payment ...] [--style fresh|classic|bold]
+       [--po PO-77] [--note ...] [--payment ...] [--style fresh|classic|bold] [--lang en|fr]
   kiwi list
   kiwi copy <number>        same client and items, today's date
   kiwi void <number>        keep the number, stamp it VOID
@@ -135,6 +136,8 @@
                    :email (ask "✉️  Email (optional)" (:email config))
                    :tax-id (ask "🧾 Tax ID (optional)" (:tax-id config))
                    :currency (ask-currency (or (:currency config) (currency/for-country country)))
+                   :lang (ask-checked "🗣️  Invoice language (en, fr)" (:lang config "en")
+                                      #(store/check-setting :lang (str/lower-case %)))
                    :payment (ask-payment (str (:payment config)) country)
                    :note (ask-lines "📝 Note on every invoice (optional)" (str (:note config)))}
           answers (assoc answers
@@ -161,7 +164,9 @@
                                           (cond
                                             (str/blank? code) nil
                                             (currency/lookup code) code
-                                            :else (fail (str "Unknown currency: " %)))))}]
+                                            :else (fail (str "Unknown currency: " %)))))
+                :lang (ask-checked "🗣️  Their invoice language (en, fr; optional)" ""
+                                   #(when-not (str/blank? %) (store/check-setting :lang (str/lower-case %))))}]
     (store/add-client! home client)
     (println (str "✅ Added " (:name client) ". Next: kiwi new " id))))
 
@@ -266,7 +271,8 @@
           :po {:coerce :string}
           :note {:coerce :string}
           :payment {:coerce :string}
-          :style {:coerce :string}}
+          :style {:coerce :string}
+          :lang {:coerce :string}}
    :restrict true})
 
 (defn- new! [home args]

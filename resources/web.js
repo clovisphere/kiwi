@@ -52,6 +52,7 @@ if (form) {
   form['client-id'].addEventListener('change', async () => {
     const recent = await (await fetch(`/clients/${form['client-id'].value}/recent`)).json();
     form.currency.value = recent.currency;
+    form.lang.value = recent.lang;
     const box = document.getElementById('recent');
     box.replaceChildren();
     if (recent.items.length) box.append('🧠 Used recently:');

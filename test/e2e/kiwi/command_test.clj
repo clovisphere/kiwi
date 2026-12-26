@@ -20,7 +20,7 @@
     (let [dir (str dir)
           ;; Enter is enough for everything optional, whatever country this machine is in
           init (run dir (str "Jane\n1 Sample Road\n\n\n\nKES\n\n\n\n\n\n\n\n\n") "init")
-          client (run dir "Acme\n2 Demo Street\n\n\n\n\n" "client" "add" "acme")
+          client (run dir "Acme\n2 Demo Street\n\n\n\n\n\n" "client" "add" "acme")
           created (run dir "" "new" "acme" "--item" "Consulting, 12h @ 80")
           listed (run dir "" "list")
           pdf (str/trim (second (str/split (:out created) #"→ ")))]

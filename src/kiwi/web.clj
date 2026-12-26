@@ -6,6 +6,7 @@
             [clojure.string :as str]
             [hiccup2.core :as h]
             [kiwi.currency :as currency]
+            [kiwi.lang :as lang]
             [kiwi.payment :as payment]
             [kiwi.pdf :as pdf]
             [kiwi.store :as store]
@@ -172,6 +173,8 @@
                (input "PO number (optional)" "po" (:po values))
                (select "Style" "style" (or (not-empty (:style values)) (:style config))
                        (for [style store/styles] [style style]))]
+              (select "Invoice language" "lang"
+                      (or (not-empty (:lang values)) (:lang client) (:lang config)) lang/languages)
               (textarea "Payment" "payment" (or (:payment values) (:payment config)) 5)
               (textarea "Notes" "note" (or (:note values) (:note config)) 2)
               [:div.buttons
@@ -208,6 +211,8 @@
          (input "Tax ID (optional)" "tax-id" (:tax-id values))
          (select "Their currency (optional)" "currency" (str (:currency values))
                  (cons ["" "Use mine"] (currency-options)))
+         (select "Their invoice language (optional)" "lang" (str (:lang values))
+                 (cons ["" "Use mine"] lang/languages))
          [:button.primary "Add client"]]))
 
 (defn- logo-page [home token {:keys [message status]}]
@@ -252,6 +257,7 @@
            [:div.pair
             (input "Days until payment is due" "due" (str (:due config 14)))
             (input "Next invoice number" "next-number" (str (:next-number config 1)))]
+           (select "Invoice language" "lang" (:lang config "en") lang/languages)
            (select "Style" "style" (:style config "fresh") (for [style store/styles] [style style]))
            [:button.primary "Save"]])))
 
@@ -266,7 +272,7 @@
                         (:item-unit params) (:item-price params))
                    (remove #(every? str/blank? [(:description %) (:qty %) (:price %)])))]
     (merge
-     (into {} (for [k [:client-id :currency :discount :tax :due :po :date :style]]
+     (into {} (for [k [:client-id :currency :discount :tax :due :po :date :style :lang]]
                 [k (field params k)]))
      {:items (vec items)}
      ;; browsers send textarea line breaks as CRLF
@@ -294,10 +300,10 @@
                                     :message (ex-message e) :status 400}))))))
 
 (defn- add-client [home token params]
-  (let [client (into {} (for [k [:id :name :address :email :tax-id :currency]]
+  (let [client (into {} (for [k [:id :name :address :email :tax-id :currency :lang]]
                           [k (str/trim (str/replace (field params k) "\r\n" "\n"))]))]
     (try
-      (store/add-client! home (update client :currency not-empty))
+      (store/add-client! home (-> client (update :currency not-empty) (update :lang not-empty)))
       (redirect "/clients")
       (catch clojure.lang.ExceptionInfo e
         (clients-page home token {:message (ex-message e) :status 400 :values client})))))
@@ -318,7 +324,7 @@
       (logo-page home token {:message (ex-message e) :status 400}))))
 
 (defn- save-settings [home token params]
-  (let [values (into {} (for [k [:name :address :email :tax-id :currency :payment :note :style :due :next-number]]
+  (let [values (into {} (for [k [:name :address :email :tax-id :currency :payment :note :style :lang :due :next-number]]
                           [k (str/trim (str/replace (field params k) "\r\n" "\n"))]))
         kind (some-> (not-empty (field params :add-method)) keyword)
         added (when kind
@@ -335,12 +341,15 @@
         (settings-page home token {:message (ex-message e) :status 400 :values values})))))
 
 (defn- recent-json [home client-id]
-  (let [recent (store/recent home client-id)]
+  (let [recent (store/recent home client-id)
+        client (first (filter #(= client-id (:id %)) (store/clients home)))
+        config (store/load-config home)]
     (response 200 "application/json"
               (json/generate-string
                {:currency (or (:currency recent)
-                              (:currency (first (filter #(= client-id (:id %)) (store/clients home))))
-                              (:currency (store/load-config home)))
+                              (:currency client)
+                              (:currency config))
+                :lang (or (:lang client) (:lang config))
                 :items (for [item (:items recent)]
                          (update item :price str))}))))
 

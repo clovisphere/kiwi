@@ -31,10 +31,10 @@
 )
 
 #let meta(fill, soft, number-fill) = align(right)[
-  #text(size: title-size, weight: "bold", fill: fill)[Invoice] \
+  #text(size: title-size, weight: "bold", fill: fill)[#data.labels.invoice] \
   #text(weight: "semibold", fill: number-fill, data.number) \
-  #text(fill: soft)[Issued #data.date]
-  #if data.po != "" [ \ #text(fill: soft)[PO: #data.po]]
+  #text(fill: soft)[#data.labels.issued #data.date]
+  #if data.po != "" [ \ #text(fill: soft)[#data.labels.po#data.po]]
 ]
 
 #let header(fill, soft, number-fill) = grid(
@@ -50,16 +50,16 @@
   align: (left + horizon, right + horizon),
   stack(
     spacing: 3mm,
-    label("Total due", fill: soft),
+    label(data.labels.at("total-due"), fill: soft),
     text(size: total-size, weight: "bold", fill: fill, data.total),
   ),
-  box(fill: pill-fill, radius: 100pt, inset: (x: 5mm, y: 3mm), text(weight: "semibold", fill: pill-text)[Due #data.due-date]),
+  box(fill: pill-fill, radius: 100pt, inset: (x: 5mm, y: 3mm), text(weight: "semibold", fill: pill-text)[#data.labels.due #data.due-date]),
 )
 
 #let parties(theme) = grid(
   columns: (1fr, 1fr),
   column-gutter: 10mm,
-  ..(("From", data.sender), ("To", data.client)).map(((title, who)) => [
+  ..((data.labels.from, data.sender), (data.labels.to, data.client)).map(((title, who)) => [
     #label(title, fill: theme.accent) \
     #text(weight: "bold", size: 11pt, who.name) \
     #text(size: 9pt, fill: muted, multiline(who.lines))
@@ -72,12 +72,12 @@
   inset: (x: 3mm, y: 3.2mm),
   fill: (_, y) => if y == 0 { theme.head-fill },
   stroke: (_, y) => (bottom: if y == 0 { theme.head-rule } else { 0.5pt + rule-color }),
-  table.header(..("Description", "Qty", "Price", "Amount").map(title => label(title, fill: theme.head-text))),
+  table.header(..(data.labels.description, data.labels.qty, data.labels.price, data.labels.amount).map(title => label(title, fill: theme.head-text))),
   ..data.items.map(item => ([#item.description], [#item.qty], [#item.price], text(weight: "semibold", item.amount))).flatten(),
 )
 
 #let totals(theme) = {
-  let rows = (("Subtotal", data.subtotal),)
+  let rows = ((data.labels.subtotal, data.subtotal),)
   if data.discount != none { rows.push((data.discount.label, data.discount.amount)) }
   if data.tax != none { rows.push((data.tax.label, data.tax.amount)) }
   block(breakable: false, width: 100%, align(right, block(width: 80mm)[
@@ -90,7 +90,7 @@
     #v(1mm)
     #block(width: 100%, inset: (x: 3mm, y: 3.5mm), radius: theme.total-radius, fill: theme.total-fill, stroke: theme.total-stroke)[
       #set text(weight: "bold", size: 12pt, fill: theme.total-text)
-      Total due #h(1fr) #data.total
+      #data.labels.at("total-due") #h(1fr) #data.total
     ]
   ]))
 }
@@ -103,7 +103,7 @@
 
 // One container per method of payment, two to a row, labels and values in columns.
 #let payment(theme) = {
-  label("Payment", fill: theme.accent)
+  label(data.labels.payment, fill: theme.accent)
   v(-1mm)
   grid(
     columns: (1fr, 1fr),
@@ -134,7 +134,7 @@
 #let extras(theme) = block(breakable: false, {
   if data.payment.len() > 0 { block(below: 7mm, payment(theme)) }
   if data.note.len() > 0 {
-    block[#label("Notes", fill: theme.accent) \ #multiline(data.note)]
+    block[#label(data.labels.notes, fill: theme.accent) \ #multiline(data.note)]
   }
 })
 
@@ -152,11 +152,11 @@
       grid(
         columns: (1fr, auto),
         [#data.number · #data.sender.name],
-        if pages > 1 [Page #counter(page).get().first() of #pages] else [#data.sender.email],
+        if pages > 1 [#data.labels.page #counter(page).get().first() #data.labels.of #pages] else [#data.sender.email],
       )
     },
     foreground: if data.void {
-      rotate(-30deg, text(size: 130pt, weight: "bold", fill: rgb(200, 30, 30, 90))[VOID])
+      rotate(-30deg, text(size: if data.labels.void.len() > 4 { 90pt } else { 130pt }, weight: "bold", fill: rgb(200, 30, 30, 90), data.labels.void))
     },
   )
   set text(font: "Inter", size: body-size, fill: ink)
