@@ -1,10 +1,11 @@
-(ns kiwi.cli-test
+(ns kiwi.cli.main-test
   (:require [babashka.fs :as fs]
+            [kiwi.service.invoices :as invoices]
+            [kiwi.service.settings :as settings]
+            [kiwi.cli.main :as main]
+            [kiwi.lib.currency :as currency]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is use-fixtures]]
-            [kiwi.cli :as cli]
-            [kiwi.currency :as currency]
-            [kiwi.store :as store]))
+            [clojure.test :refer [deftest is use-fixtures]]))
 
 (def ^:dynamic *home* nil)
 
@@ -22,7 +23,7 @@
         out (with-out-str
               (binding [*err* *out*]
                 (with-in-str (str (str/join "\n" answers) "\n")
-                  (reset! code (cli/run args *home*)))))]
+                  (reset! code (main/run args *home*)))))]
     [@code out]))
 
 (def init-answers
@@ -41,11 +42,11 @@
   (assert (zero? (first (apply run client-answers ["client" "add" "acme"])))))
 
 (defn- invoices []
-  (store/list-invoices *home*))
+  (invoices/all *home*))
 
 (deftest init-suggests-the-currency-and-builds-mpesa-blocks
   (set-up!)
-  (let [config (store/load-config *home*)]
+  (let [config (settings/load-config *home*)]
     (is (= "KES" (:currency config)))
     (is (= "1 Sample Road\nNairobi" (:address config)))
     (is (= (str "M-PESA\nPaybill: 123456\nAccount: INV\n\n"
@@ -54,9 +55,9 @@
 
 (deftest running-init-again-keeps-everything-on-enter
   (set-up!)
-  (let [before (store/load-config *home*)]
+  (let [before (settings/load-config *home*)]
     (is (zero? (first (apply run (repeat 13 "") ["init"]))))
-    (is (= before (store/load-config *home*)))))
+    (is (= before (settings/load-config *home*)))))
 
 (deftest one-line-invoice
   (set-up!)
@@ -130,9 +131,9 @@
   (let [logo (str (fs/path *home* "me.svg"))]
     (spit logo "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>")
     (is (zero? (first (run [] "logo" logo))))
-    (is (:logo (store/load-config *home*)))
+    (is (:logo (settings/load-config *home*)))
     (is (zero? (first (run [] "logo" "--remove"))))
-    (is (nil? (:logo (store/load-config *home*)))))
+    (is (nil? (:logo (settings/load-config *home*)))))
   (let [[code out] (run [] "logo" "/no/such.png")]
     (is (= 1 code))
     (is (str/includes? out "/no/such.png"))))
@@ -140,7 +141,7 @@
 (deftest quitting-init-halfway-saves-nothing
   ;; answers stop after the style question, before the last one
   (is (= 1 (first (apply run (pop init-answers) ["init"]))))
-  (is (nil? (store/load-config *home*))))
+  (is (nil? (settings/load-config *home*))))
 
 (deftest lang-flag-makes-a-french-invoice
   (set-up!)

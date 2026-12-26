@@ -1,10 +1,12 @@
 (ns kiwi.serve-test
   "`kiwi serve` as its own process, driven over real HTTP."
   (:require [babashka.fs :as fs]
+            [kiwi.service.clients :as clients]
+            [kiwi.service.invoices :as invoices]
+            [kiwi.service.settings :as settings]
             [babashka.http-client :as http]
             [babashka.process :as process]
-            [clojure.test :refer [deftest is]]
-            [kiwi.store :as store])
+            [clojure.test :refer [deftest is]])
   (:import (java.net ServerSocket)))
 
 (defn- free-port []
@@ -24,8 +26,8 @@
 (deftest create-and-download-an-invoice-in-the-browser
   (fs/with-temp-dir [dir {:prefix "kiwi-e2e-"}]
     (let [home (str dir)
-          _ (store/save-config! home {:name "Jane" :address "1 Sample Road" :currency "KES"})
-          _ (store/add-client! home {:id "acme" :name "Acme" :address "2 Demo Street"})
+          _ (settings/save-config! home {:name "Jane" :address "1 Sample Road" :currency "KES"})
+          _ (clients/add! home {:id "acme" :name "Acme" :address "2 Demo Street"})
           port (free-port)
           base (str "http://127.0.0.1:" port)
           server (process/process {:extra-env {"KIWI_HOME" home} :out :string :err :string}
@@ -38,7 +40,7 @@
                                  {:form-params {"token" token "client-id" "acme" "currency" "KES"
                                                 "item-description" "Consulting" "item-qty" "2"
                                                 "item-unit" "h" "item-price" "80"}})
-              number (:number (first (store/list-invoices home)))
+              number (:number (first (invoices/all home)))
               pdf (http/get (str base "/invoices/" number ".pdf") {:as :bytes})]
           (is (= 200 (:status created)))
           (is (= "%PDF" (String. (byte-array (take 4 (:body pdf)))))))

@@ -1,7 +1,8 @@
-(ns kiwi.pdf-test
+(ns kiwi.pdf.typst-test
   (:require [babashka.fs :as fs]
-            [clojure.test :refer [deftest is]]
-            [kiwi.pdf :as pdf]))
+            [kiwi.pdf.view :as view]
+            [kiwi.pdf.typst :as typst]
+            [clojure.test :refer [deftest is]]))
 
 (def sample-invoice
   {:number "INV-2026-014" :date "2026-12-26" :due-date "2027-01-09" :currency "KES"
@@ -19,7 +20,7 @@
   (= "%PDF" (String. (byte-array (take 4 (fs/read-all-bytes path))))))
 
 (deftest view-formats-values
-  (let [v (pdf/view (assoc sample-invoice :total 1234.5M))]
+  (let [v (view/view (assoc sample-invoice :total 1234.5M))]
     (is (= "KES 1,234.50" (:total v)))
     (is (= "26 Dec 2026" (:date v)))
     (is (= "12 h" (:qty (first (:items v)))))))
@@ -29,23 +30,23 @@
     (is (= [{:title "M-PESA" :rows [{:label "Paybill" :value "000000"}
                                     {:label "Account" :value "INV-1"}]}
             {:title "Bank transfer" :rows [{:label "Bank" :value "Example Bank"}]}]
-           (:payment (pdf/view (assoc sample-invoice :payment text)))))))
+           (:payment (view/view (assoc sample-invoice :payment text)))))))
 
 (deftest free-payment-text-stays-as-written
   (is (= [{:title nil :rows [{:label nil :value "Pay by cheque, see https://example.com/pay"}]}]
-         (:payment (pdf/view (assoc sample-invoice :payment "Pay by cheque, see https://example.com/pay")))))
+         (:payment (view/view (assoc sample-invoice :payment "Pay by cheque, see https://example.com/pay")))))
   (is (= [{:title nil :rows [{:label "Paybill" :value "000000"}]}]
-         (:payment (pdf/view (assoc sample-invoice :payment "Paybill: 000000")))))
-  (is (= [] (:payment (pdf/view (assoc sample-invoice :payment ""))))))
+         (:payment (view/view (assoc sample-invoice :payment "Paybill: 000000")))))
+  (is (= [] (:payment (view/view (assoc sample-invoice :payment ""))))))
 
 (deftest view-uses-the-currencys-decimals
-  (is (= "UGX 1,235" (:total (pdf/view (assoc sample-invoice :currency "UGX" :total 1234.5M))))))
+  (is (= "UGX 1,235" (:total (view/view (assoc sample-invoice :currency "UGX" :total 1234.5M))))))
 
 (deftest view-leaves-zero-lines-out
-  (let [v (pdf/view sample-invoice)]
+  (let [v (view/view sample-invoice)]
     (is (nil? (:discount v)))
     (is (nil? (:tax v))))
-  (let [v (pdf/view (assoc sample-invoice :discount-rate 10M :discount 96M :tax-rate 16M :tax 138.24M))]
+  (let [v (view/view (assoc sample-invoice :discount-rate 10M :discount 96M :tax-rate 16M :tax 138.24M))]
     (is (= {:label "Discount (10%)" :amount "-96.00"} (:discount v)))
     (is (= {:label "Tax (16%)" :amount "138.24"} (:tax v)))))
 
@@ -60,14 +61,14 @@
                     (assoc-in [:items 0 :description] trap))]
     (doseq [style ["classic" "fresh" "bold"]]
       (let [out (temp-pdf)]
-        (pdf/render! (assoc invoice :style style :lang "fr") out)
+        (typst/render! (assoc invoice :style style :lang "fr") out)
         (is (pdf? out) style)))))
 
 (defn- first-page
   "The pixels of the invoice's first page."
   [invoice]
   (let [dir (fs/create-temp-dir)]
-    (pdf/compile! invoice (str (fs/path dir "page-{p}.png")))
+    (typst/compile! invoice (str (fs/path dir "page-{p}.png")))
     (vec (fs/read-all-bytes (fs/path dir "page-1.png")))))
 
 (deftest a-voided-invoice-looks-different-in-every-style
@@ -78,7 +79,7 @@
 (deftest render-failure-reports-and-leaves-nothing
   (let [out (temp-pdf)]
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Logo"
-                          (pdf/render! (assoc sample-invoice :logo "/no/such.png") out)))
+                          (typst/render! (assoc sample-invoice :logo "/no/such.png") out)))
     (is (not (fs/exists? out)))))
 
 (deftest broken-logo-file-reports-typsts-reason
@@ -86,20 +87,20 @@
         out (temp-pdf)]
     (spit logo "not a picture")
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"(?i)image"
-                          (pdf/render! (assoc sample-invoice :logo logo) out)))
+                          (typst/render! (assoc sample-invoice :logo logo) out)))
     (is (not (fs/exists? out)))))
 
 (deftest missing-typst-says-how-to-install-it
-  (with-redefs [pdf/typst-bin (constantly "no-such-typst")]
+  (with-redefs [typst/typst-bin (constantly "no-such-typst")]
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Install"
-                          (pdf/render! sample-invoice (temp-pdf))))))
+                          (typst/render! sample-invoice (temp-pdf))))))
 
 (deftest a-french-invoice-reads-as-french
-  (let [v (pdf/view (assoc sample-invoice :lang "fr" :total 1234567.5M :discount-rate 10M :discount 96M
-                           :client (assoc (:client sample-invoice) :tax-id "X1")))]
+  (let [v (view/view (assoc sample-invoice :lang "fr" :total 1234567.5M :discount-rate 10M :discount 96M
+                            :client (assoc (:client sample-invoice) :tax-id "X1")))]
     (is (= "1\u00a0234\u00a0567,50 KES" (:total v)))
     (is (= "26 décembre 2026" (:date v)))
     (is (= ["Facture" "Total à payer"] ((juxt :invoice :total-due) (:labels v))))
     (is (= "Remise (10\u00a0%)" (:label (:discount v))))
     (is (= "N° fiscal : X1" (last (:lines (:client v))))))
-  (is (= "Invoice" (:invoice (:labels (pdf/view sample-invoice))))))
+  (is (= "Invoice" (:invoice (:labels (view/view sample-invoice))))))

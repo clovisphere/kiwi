@@ -1,4 +1,4 @@
-(ns kiwi.lang
+(ns kiwi.lib.lang
   "The words printed on an invoice, in each language kiwi supports."
   (:require [clojure.string :as str]))
 

@@ -16,15 +16,17 @@ The people and numbers in the samples are made up.
 
 ## 🚀 Install
 
-You need two tools: [Babashka](https://babashka.org) and [Typst](https://typst.app).
-With [Homebrew](https://brew.sh):
+You need two tools on your `PATH`: [Babashka](https://babashka.org) and
+[Typst](https://typst.app). Install them however you like:
 
-```sh
-brew install borkdude/brew/babashka typst
-```
+| You use | Typst | Babashka |
+|---|---|---|
+| [mise](https://mise.jdx.dev) | `mise install` in the kiwi folder gets both | |
+| [MacPorts](https://www.macports.org) | `sudo port install typst` | not in MacPorts: use [its installer](https://github.com/babashka/babashka#installation) |
+| [Homebrew](https://brew.sh) | `brew install typst` | `brew install borkdude/brew/babashka` |
 
-Any other way of installing them works too. If you use [mise](https://mise.jdx.dev), `mise install`
-gets the versions kiwi is developed with.
+mise gets the versions kiwi is developed with. To have them on your `PATH` in every folder,
+[activate mise](https://mise.jdx.dev/getting-started.html) and add them with `mise use -g`.
 
 ```sh
 git clone https://github.com/clovisphere/kiwi.git

@@ -1,6 +1,6 @@
-(ns kiwi.payment-test
+(ns kiwi.lib.payment-test
   (:require [clojure.test :refer [deftest is]]
-            [kiwi.payment :as payment]))
+            [kiwi.lib.payment :as payment]))
 
 (deftest builds-a-block-from-what-was-filled-in
   (is (= "M-PESA\nPaybill: 123456\nAccount: INV" (payment/block :paybill ["123456" "INV"])))

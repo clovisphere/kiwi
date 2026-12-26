@@ -1,4 +1,4 @@
-(ns kiwi.payment
+(ns kiwi.lib.payment
   "Ready-made payment text. It is ordinary text afterwards, free to edit."
   (:require [clojure.string :as str]))
 

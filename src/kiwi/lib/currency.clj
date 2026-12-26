@@ -1,4 +1,4 @@
-(ns kiwi.currency
+(ns kiwi.lib.currency
   "The currencies kiwi knows, and which one to suggest."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]

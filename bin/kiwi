@@ -11,12 +11,12 @@ done
 root=$(cd "$(dirname "$script")/.." && pwd)
 
 command -v bb >/dev/null 2>&1 || {
-  echo "❌ Babashka is missing. Install it: brew install borkdude/brew/babashka (https://babashka.org)" >&2
+  echo "❌ Babashka is missing. Install it from https://babashka.org, or run: mise install" >&2
   exit 1
 }
 command -v typst >/dev/null 2>&1 || {
-  echo "❌ Typst is missing. Install it: brew install typst (https://typst.app)" >&2
+  echo "❌ Typst is missing. Install it from https://typst.app, or run: mise install" >&2
   exit 1
 }
 
-exec bb --config "$root/bb.edn" --deps-root "$root" -m kiwi.cli "$@"
+exec bb --config "$root/bb.edn" --deps-root "$root" -m kiwi.cli.main "$@"

@@ -28,8 +28,8 @@ help:
 .PHONY: install
 ## install: 📦 Check the tools kiwi needs and turn on the Git hooks.
 install:
-	@command -v bb >/dev/null || { echo "❌ Babashka is missing: brew install borkdude/brew/babashka"; exit 1; }
-	@command -v typst >/dev/null || { echo "❌ Typst is missing: brew install typst"; exit 1; }
+	@command -v bb >/dev/null || { echo "❌ Babashka is missing: see https://babashka.org, or run mise install"; exit 1; }
+	@command -v typst >/dev/null || { echo "❌ Typst is missing: see https://typst.app, or run mise install"; exit 1; }
 	@git config core.hooksPath .githooks
 	@echo "✅ Ready, Git hooks on. Try: make sample"
 

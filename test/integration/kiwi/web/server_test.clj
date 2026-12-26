@@ -1,10 +1,12 @@
-(ns kiwi.web-test
+(ns kiwi.web.server-test
   (:require [babashka.fs :as fs]
+            [kiwi.service.clients :as clients]
+            [kiwi.service.invoices :as invoices]
+            [kiwi.service.settings :as settings]
+            [kiwi.web.server :as server]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is use-fixtures]]
-            [kiwi.store :as store]
-            [kiwi.web :as web])
+            [clojure.test :refer [deftest is use-fixtures]])
   (:import (java.io ByteArrayInputStream)
            (java.net URLEncoder)
            (java.util Base64)))
@@ -15,8 +17,8 @@
   (fn [test]
     (fs/with-temp-dir [dir {:prefix "kiwi-test-"}]
       (binding [*home* (str dir)]
-        (store/save-config! *home* {:name "Jane" :address "1 Sample Road" :currency "KES"})
-        (store/add-client! *home* {:id "acme" :name "<script>alert(1)</script>" :address "2 Demo Street"})
+        (settings/save-config! *home* {:name "Jane" :address "1 Sample Road" :currency "KES"})
+        (clients/add! *home* {:id "acme" :name "<script>alert(1)</script>" :address "2 Demo Street"})
         (test)))))
 
 (defn- encode [fields]
@@ -26,7 +28,7 @@
 
 (defn- request
   [method uri & {:keys [fields host] :or {host "127.0.0.1:8080"}}]
-  ((web/handler *home* 8080 "secret")
+  ((server/handler *home* 8080 "secret")
    {:request-method method
     :uri uri
     :headers {"host" host}
@@ -40,7 +42,7 @@
            :discount "" :tax "" :due "" :po "" :date "" :note "" :payment "" :style "fresh"})
 
 (defn- invoices []
-  (store/list-invoices *home*))
+  (invoices/all *home*))
 
 (deftest every-page-opens
   (post "/invoices" form)
@@ -118,22 +120,22 @@
 (deftest adding-a-client
   (is (= 303 (:status (post "/clients" {:id "b" :name "B" :address "Street" :email "" :tax-id "" :currency ""}))))
   (is (= 400 (:status (post "/clients" {:id "c" :name "C" :address "" :email "" :tax-id "" :currency ""}))))
-  (is (= ["acme" "b"] (map :id (store/clients *home*)))))
+  (is (= ["acme" "b"] (map :id (clients/all *home*)))))
 
 (deftest saving-settings-can-add-an-mpesa-block
   (is (= 303 (:status (post "/settings" {:name "Jane" :address "1 Sample Road" :email "" :tax-id ""
                                          :currency "KES" :due "7" :style "bold" :lang "en" :note "" :next-number "5"
                                          :payment "" :add-method "paybill" :method-0 "123456" :method-1 "INV"}))))
   (is (= ["M-PESA\nPaybill: 123456\nAccount: INV" 7 "bold" 5]
-         ((juxt :payment :due :style :next-number) (store/load-config *home*)))))
+         ((juxt :payment :due :style :next-number) (settings/load-config *home*)))))
 
 (deftest a-logo-can-be-uploaded-and-the-wrong-file-is-refused
   (let [data (.encodeToString (Base64/getEncoder) (.getBytes "<svg xmlns='http://www.w3.org/2000/svg'/>"))]
     (is (= 303 (:status (post "/logo" {:logo-name "me.svg" :logo-data data}))))
-    (is (:logo (store/load-config *home*)))
+    (is (:logo (settings/load-config *home*)))
     (is (= 400 (:status (post "/logo" {:logo-name "me.txt" :logo-data data}))))
     (is (= 303 (:status (post "/logo" {:remove "yes"}))))
-    (is (nil? (:logo (store/load-config *home*))))))
+    (is (nil? (:logo (settings/load-config *home*))))))
 
 (deftest the-favicon-is-the-kiwi-logo
   (let [response (request :get "/favicon.svg")]
@@ -141,6 +143,6 @@
     (is (= (slurp "assets/logo.svg") (slurp (:body response))))))
 
 (deftest picking-a-french-client-switches-the-invoice-language
-  (store/add-client! *home* {:id "fr" :name "Société" :address "Kinshasa" :lang "fr"})
+  (clients/add! *home* {:id "fr" :name "Société" :address "Kinshasa" :lang "fr"})
   (let [language #(:lang (json/parse-string (:body (request :get (str "/clients/" % "/recent"))) true))]
     (is (= ["fr" "en"] [(language "fr") (language "acme")]))))

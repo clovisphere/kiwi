@@ -1,7 +1,7 @@
 (ns samples
   "Renders sample invoices with made-up data into out/, to judge the styles by eye."
   (:require [babashka.fs :as fs]
-            [kiwi.pdf :as pdf]))
+            [kiwi.pdf.typst :as typst]))
 
 (defn- priced [items]
   (for [{:keys [qty price] :as item} items]
@@ -46,6 +46,6 @@
     (doseq [style ["classic" "fresh" "bold"]
             [label invoice] [["sample" typical] ["long" (assoc long-one :logo logo)]]]
       (let [invoice (assoc invoice :style style)]
-        (pdf/render! invoice (str "out/" label "-" style ".pdf"))
-        (pdf/compile! invoice (str "out/" label "-" style "-{p}.png")))))
+        (typst/render! invoice (str "out/" label "-" style ".pdf"))
+        (typst/compile! invoice (str "out/" label "-" style "-{p}.png")))))
   (println "✅ Samples are in out/"))

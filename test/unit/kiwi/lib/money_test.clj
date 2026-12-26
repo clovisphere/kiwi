@@ -1,6 +1,6 @@
-(ns kiwi.money-test
+(ns kiwi.lib.money-test
   (:require [clojure.test :refer [deftest is]]
-            [kiwi.money :as money]))
+            [kiwi.lib.money :as money]))
 
 (deftest parses-items
   (is (= {:description "Design, review" :qty 12M :unit "h" :price 80M}

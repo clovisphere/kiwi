@@ -1,4 +1,4 @@
-(ns kiwi.money
+(ns kiwi.lib.money
   "Reading amounts and working out an invoice's totals, in exact decimals."
   (:require [clojure.string :as str])
   (:import (java.math RoundingMode)))

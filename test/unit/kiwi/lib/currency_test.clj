@@ -1,6 +1,6 @@
-(ns kiwi.currency-test
+(ns kiwi.lib.currency-test
   (:require [clojure.test :refer [deftest is]]
-            [kiwi.currency :as currency]))
+            [kiwi.lib.currency :as currency]))
 
 (deftest knows-each-currencys-decimals
   (is (= 2 (:decimals (currency/lookup "KES"))))

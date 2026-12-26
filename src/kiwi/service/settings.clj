@@ -1,0 +1,80 @@
+(ns kiwi.service.settings
+  "Your details, defaults and logo."
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
+            [kiwi.lib.errors :refer [fail]]
+            [kiwi.service.checks :as checks]
+            [kiwi.store.files :as files])
+  (:import (java.security MessageDigest)))
+
+(def styles
+  "The invoice styles to choose from; the first is the default."
+  ["fresh" "classic" "bold"])
+
+(def ^:private config-defaults
+  {:email "" :tax-id "" :payment "" :note "" :logo nil :style "fresh" :lang "en" :due 14 :next-number 1})
+
+(def ^:private logo-types #{"png" "jpg" "jpeg" "svg"})
+
+(def ^:private max-logo-bytes (* 2 1024 1024))
+
+(defn known-style!
+  "The style, or an error naming the choices."
+  [style]
+  (when-not (some #{style} styles)
+    (fail "Unknown style: " style ". Choose one of " (str/join ", " styles) "."))
+  style)
+
+(defn check-setting
+  "The value to save for a setting, or an error saying what is wrong with it. Saves nothing."
+  [field value]
+  (case field
+    :due (checks/whole! value "Due days" 0 3650)
+    :next-number (checks/whole! value "The next invoice number" 1 999999)
+    :style (known-style! value)
+    :lang (checks/known-lang! value)))
+
+(defn load-config
+  "Your details and defaults, or nil before the first `kiwi init`."
+  [home]
+  (some->> (files/read-edn (fs/path home "config.edn")) (merge config-defaults)))
+
+(defn save-config!
+  "Check and save your details and defaults."
+  [home config]
+  (let [config (merge config-defaults config)]
+    (checks/required! config "Your business")
+    (checks/known-currency! (:currency config))
+    (doseq [field [:style :lang :due :next-number]]
+      (check-setting field (field config)))
+    (files/write-edn! (str (fs/path home "config.edn")) config)
+    config))
+
+(defn config!
+  "Your settings, or an error saying to run `kiwi init`."
+  [home]
+  (or (load-config home)
+      (fail "kiwi is not set up yet. Run: kiwi init")))
+
+(defn- sha256 [^bytes content]
+  (format "%064x" (BigInteger. 1 (.digest (MessageDigest/getInstance "SHA-256") content))))
+
+(defn set-logo!
+  "Keep a copy of your logo and use it from now on. Old copies stay, for old invoices."
+  [home filename ^bytes content]
+  (let [extension (str/lower-case (str (fs/extension filename)))]
+    (when-not (logo-types extension)
+      (fail "A logo must be a PNG, JPG or SVG file."))
+    (when (> (alength content) max-logo-bytes)
+      (fail "A logo must be 2 MB at most."))
+    (let [config (config! home)
+          logo (str "logos/" (sha256 content) "." extension)
+          file (fs/path home logo)]
+      (fs/create-dirs (fs/parent file))
+      (fs/write-bytes file content)
+      (save-config! home (assoc config :logo logo)))))
+
+(defn remove-logo!
+  "Go back to kiwi's logo."
+  [home]
+  (save-config! home (assoc (config! home) :logo nil)))

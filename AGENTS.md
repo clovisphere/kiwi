@@ -36,14 +36,26 @@ make help               # everything else
 
 ```
 bin/kiwi                 # the command people run
-src/kiwi/                # money, currency, lang, payment, store, pdf, cli, web
+src/kiwi/
+  cli/                   # the command: main, prompts, one file per area
+  web/                   # server, routes, http, handlers/, views/
+  service/               # the rules: invoices, clients, settings
+  store/                 # reading and writing files
+  pdf/                   # the words on the page, and Typst
+  lib/                   # small pure helpers: money, currency, lang, payment
 resources/               # currency list, web page CSS and JavaScript
 templates/               # the invoice styles: classic, fresh, bold
 assets/logo.svg          # kiwi's logo: README, favicon, default on invoices
 fonts/                   # bundled fonts and their licence
-test/{unit,integration,e2e}/
+test/{unit,integration,e2e}/   # unit and integration mirror src/
 docs/                    # design and plans
 ```
+
+Code depends downwards only: `cli` and `web` → `service` → `store`, `pdf`, `lib`. They may
+use `pdf/view` to format amounts, and `lib` for lists and wording. `lib` uses nothing above it.
+
+In `web/`, a route picks a handler, the handler calls a service, and a view draws the result.
+Views only draw: they never read files or call a service.
 
 ## Invoices
 
@@ -52,7 +64,7 @@ docs/                    # design and plans
   VOID and re-renders its PDF.
 - A failed render saves nothing and uses no number.
 - The CLI and web call the same functions and produce the same PDF.
-- Rules and validation live in the core, never in the CLI or web, so another interface (an
+- Rules and validation live in `service/`, never in the CLI or web, so another interface (an
   API for a mobile app, say) can reuse them. The core takes and returns plain data.
 - A change to the invoice's look needs the owner's approval: render it and show it.
 
