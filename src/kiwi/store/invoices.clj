@@ -4,25 +4,28 @@
             [kiwi.store.files :as files])
   (:import (java.nio.file FileAlreadyExistsException)))
 
-(def ^:private number-pattern #"INV-(\d{4})-(\d{3,})")
+(def ^:private number-pattern #"INV-(\d{4}-\d{2})-(\d{3,})")
 
 (defn file
   "Where invoice `number` keeps its `extension` file."
   [home number extension]
   (str (fs/path home "invoices" (str number "." extension))))
 
-(defn- number-key [number]
-  (mapv parse-long (rest (re-matches number-pattern number))))
+(defn- number-key
+  "What numbers sort by: the month, then the sequence within it."
+  [number]
+  (let [[_ month n] (re-matches number-pattern number)]
+    [month (parse-long n)]))
 
 (defn- used-numbers
-  "Every [year sequence] that has a file, so no invoice or PDF is ever overwritten."
+  "Every [month sequence] that has a file, so no invoice or PDF is ever overwritten."
   [home]
   (let [dir (fs/path home "invoices")]
     (when (fs/exists? dir)
       (for [file (fs/list-dir dir)
-            :let [[_ year n] (re-matches #"INV-(\d{4})-(\d{3,})\.(?:edn|pdf)" (fs/file-name file))]
-            :when year]
-        [(parse-long year) (parse-long n)]))))
+            :let [[_ month n] (re-matches #"INV-(\d{4}-\d{2})-(\d{3,})\.(?:edn|pdf)" (fs/file-name file))]
+            :when month]
+        [month (parse-long n)]))))
 
 (defn all
   "Every issued invoice, oldest number first."
@@ -68,19 +71,20 @@
   (boolean (seq (used-numbers home))))
 
 (defn next-number
-  "The number the next invoice of `year` gets: after the last one, or `at-least` if higher."
-  [home year at-least]
-  (let [this-year (keep (fn [[y n]] (when (= y year) n)) (used-numbers home))]
-    (max at-least (inc (apply max 0 this-year)))))
+  "The sequence the next invoice of `month` (\"2026-12\") gets: after the last one, or
+  `at-least` if higher."
+  [home month at-least]
+  (let [taken (keep (fn [[m n]] (when (= m month) n)) (used-numbers home))]
+    (max at-least (inc (apply max 0 taken)))))
 
 (defn claim-number!
-  "Take the next free number by creating its file, so two invoices can never share one.
-  `at-least` is the lowest number you asked for."
-  [home year at-least]
+  "Take the next free number of `month` by creating its file, so two invoices can never share
+  one. `at-least` is the lowest sequence you asked for."
+  [home month at-least]
   (fs/create-dirs (fs/path home "invoices"))
-  (let [number (format "INV-%d-%03d" year (next-number home year at-least))]
+  (let [number (format "INV-%s-%03d" month (next-number home month at-least))]
     (try
       (fs/create-file (file home number "edn"))
       number
       (catch FileAlreadyExistsException _
-        (claim-number! home year at-least)))))
+        (claim-number! home month at-least)))))

@@ -43,9 +43,9 @@
   (some->> (files/read-edn (fs/path home "config.edn")) (merge config-defaults)))
 
 (defn next-number
-  "The number your next invoice will get."
+  "The sequence number your next invoice of this month will get."
   [home ^LocalDate today]
-  (store/next-number home (.getYear today) (:next-number (load-config home) 1)))
+  (store/next-number home (subs (str today) 0 7) (:next-number (load-config home) 1)))
 
 (defn- floor-to-keep
   "What to remember of a next number you typed. It only counts until it has been used."

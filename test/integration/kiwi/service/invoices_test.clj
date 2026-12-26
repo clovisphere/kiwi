@@ -33,16 +33,20 @@
   (try (f) false
        (catch clojure.lang.ExceptionInfo e (boolean (re-find pattern (ex-message e))))))
 
-(deftest numbers-increment-and-restart-yearly
-  (is (= "INV-2026-001" (:number (issue!))))
-  (is (= "INV-2026-002" (:number (issue! request (LocalDate/of 2026 12 27)))))
-  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+(deftest numbers-carry-the-month-and-restart-each-month
+  (is (= "INV-2026-12-001" (:number (issue!))))
+  (is (= "INV-2026-12-002" (:number (issue! request (LocalDate/of 2026 12 27)))))
+  (is (= "INV-2027-01-001" (:number (issue! request (LocalDate/of 2027 1 2)))))
+  ;; an invoice dated back to November takes November's number
+  (is (= "INV-2026-11-001" (:number (issue! (assoc request :date "2026-11-20")))))
+  (is (= ["INV-2026-11-001" "INV-2026-12-001" "INV-2026-12-002" "INV-2027-01-001"]
+         (map :number (invoices/all *home*)))))
 
 (deftest starting-number-carries-on-from-the-old-generator
   (settings/save-config! *home* (assoc config :next-number 14))
-  (is (= "INV-2026-014" (:number (issue!))))
-  (is (= "INV-2026-015" (:number (issue!))))
-  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+  (is (= "INV-2026-12-014" (:number (issue!))))
+  (is (= "INV-2026-12-015" (:number (issue!))))
+  (is (= "INV-2027-01-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
 
 (deftest concurrent-issues-get-distinct-numbers
   (let [running (doall (repeatedly 4 #(future (:number (issue!)))))]
@@ -53,13 +57,13 @@
   (with-redefs [typst/render! (fn [& _] (throw (ex-info "boom" {})))]
     (is (refused? #"boom" #(issue!))))
   (is (empty? (invoices/all *home*)))
-  (is (= "INV-2026-001" (:number (issue!)))))
+  (is (= "INV-2026-12-001" (:number (issue!)))))
 
 (deftest an-existing-pdf-is-never-overwritten
   (fs/create-dirs (fs/path *home* "invoices"))
-  (spit (str *home* "/invoices/INV-2026-001.pdf") "sent to a client")
-  (is (= "INV-2026-002" (:number (issue!))))
-  (is (= "sent to a client" (slurp (str *home* "/invoices/INV-2026-001.pdf")))))
+  (spit (str *home* "/invoices/INV-2026-12-001.pdf") "sent to a client")
+  (is (= "INV-2026-12-002" (:number (issue!))))
+  (is (= "sent to a client" (slurp (str *home* "/invoices/INV-2026-12-001.pdf")))))
 
 (deftest amounts-survive-saving-exactly
   (issue! (assoc request :tax 16M))
@@ -70,7 +74,7 @@
 (deftest due-date-follows-the-invoice-date
   (is (= "2027-01-09" (:due-date (issue!))))
   (let [backdated (issue! (assoc request :date "2025-12-20" :due 30))]
-    (is (= ["INV-2025-001" "2025-12-20" "2026-01-19"] ((juxt :number :date :due-date) backdated)))))
+    (is (= ["INV-2025-12-001" "2025-12-20" "2026-01-19"] ((juxt :number :date :due-date) backdated)))))
 
 (deftest broken-edn-names-the-file-and-is-kept
   (spit (str *home* "/clients.edn") "[{")
@@ -149,7 +153,7 @@
 (deftest copy-gets-a-new-number-and-date-but-keeps-the-rest
   (let [original (issue! (assoc request :style "bold" :po "PO-1" :tax 16M :date "2026-11-01"))
         copy (issue! (invoices/copy-request *home* (:number original)))]
-    (is (= ["INV-2026-002" "2026-12-26" "" "bold" (:total original)]
+    (is (= ["INV-2026-12-001" "2026-12-26" "" "bold" (:total original)]
            ((juxt :number :date :po :style :total) copy)))))
 
 (deftest void-keeps-the-number-and-the-next-issue-skips-it
@@ -158,7 +162,7 @@
     (is (:void (invoices/void! *home* number)))
     (is (not= before (vec (fs/read-all-bytes (invoices/pdf-path *home* number)))))
     (is (refused? #"already" #(invoices/void! *home* number)))
-    (is (= "INV-2026-002" (:number (issue!))))))
+    (is (= "INV-2026-12-002" (:number (issue!))))))
 
 (deftest a-failed-void-changes-nothing
   (let [number (:number (issue!))]
@@ -169,7 +173,7 @@
 (deftest replace-voids-the-old-and-issues-the-next
   (let [old (:number (issue!))
         new-one (invoices/replace! *home* old (assoc (invoices/edit-request *home* old) :note "Fixed") today)]
-    (is (= "INV-2026-002" (:number new-one)))
+    (is (= "INV-2026-12-002" (:number new-one)))
     (is (= [true false] (map :void (invoices/all *home*))))))
 
 (deftest a-failed-or-impossible-replace-changes-nothing
@@ -182,9 +186,9 @@
 
 (deftest only-real-invoice-numbers-reach-a-file
   (issue!)
-  (is (invoices/pdf-path *home* "INV-2026-001"))
+  (is (invoices/pdf-path *home* "INV-2026-12-001"))
   (is (nil? (invoices/pdf-path *home* "../config")))
-  (is (nil? (invoices/pdf-path *home* "INV-2026-999"))))
+  (is (nil? (invoices/pdf-path *home* "INV-2026-12-999"))))
 
 (deftest the-language-follows-the-request-then-the-client-then-you
   (is (= "en" (:lang (invoices/build *home* request today))))
@@ -209,11 +213,11 @@
   (is (refused? #"config\.edn" #(settings/load-config *home*))))
 
 (deftest a-new-next-number-applies-even-after-invoices-exist
-  (is (= "INV-2026-001" (:number (issue!))))
+  (is (= "INV-2026-12-001" (:number (issue!))))
   (settings/save-config! *home* (assoc config :next-number 57))
-  (is (= "INV-2026-057" (:number (issue!))))
-  (is (= "INV-2026-058" (:number (issue!))))
-  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+  (is (= "INV-2026-12-057" (:number (issue!))))
+  (is (= "INV-2026-12-058" (:number (issue!))))
+  (is (= "INV-2027-01-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
 
 (deftest a-next-number-already-passed-is-refused
   (settings/save-config! *home* (assoc config :next-number 14))
@@ -221,7 +225,7 @@
   (is (refused? #"15" #(settings/save-config! *home* (assoc config :next-number 3) today)))
   ;; saving the number the form showed asks for nothing, so the new year still starts at 1
   (settings/save-config! *home* (assoc config :next-number 15) today)
-  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+  (is (= "INV-2027-01-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
 
 (deftest a-logo-that-is-not-a-picture-is-refused-before-it-breaks-invoices
   (is (refused? #"picture" #(settings/set-logo! *home* "logo.png" (.getBytes "not a picture"))))

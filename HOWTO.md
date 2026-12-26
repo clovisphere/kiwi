@@ -85,14 +85,14 @@ An issued invoice is never changed or deleted.
 
 - **In the browser:** press **Edit**, correct the form and save. You get a new number, and the
   old invoice is stamped VOID.
-- **In the terminal:** `kiwi void INV-2026-001`, then `kiwi new`.
+- **In the terminal:** `kiwi void INV-2026-12-001`, then `kiwi new`.
 
 Send your client the new PDF.
 
 ## Bill the same thing again
 
 ```sh
-kiwi copy INV-2026-001
+kiwi copy INV-2026-12-001
 ```
 
 Same client, items, tax and discount, dated today with a new number. The PO number is left
@@ -142,7 +142,7 @@ It applies to new invoices; older ones keep the logo they had.
 ## Carry on from your old numbering
 
 Run `kiwi init` (or open **Settings** in the browser) and set **Next invoice number**, say
-`57`. Your next invoice is `INV-<year>-057`, then `058`, and each new year starts at `001`.
+`57`. Your next invoice is `INV-<year>-<month>-057`, then `058`, and each new month starts at `001`.
 You can skip ahead, but not back to a number already used.
 
 ## Back up or move your data

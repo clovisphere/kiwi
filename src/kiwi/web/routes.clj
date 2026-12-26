@@ -18,7 +18,7 @@
    [:post "/settings"] settings/save-settings
    [:get "/favicon.svg"] settings/favicon})
 
-(def ^:private number-route #"/invoices/(INV-\d{4}-\d{3,})(\.pdf|/edit|/copy|/void)")
+(def ^:private number-route #"/invoices/(INV-\d{4}-\d{2}-\d{3,})(\.pdf|/edit|/copy|/void)")
 
 (def ^:private invoice-pages
   {[:get ".pdf"] invoices/pdf

@@ -124,7 +124,7 @@
       (is (re-find #"VOID" (first (filter #(str/includes? % number) rows))) out)
       (is (= 1 (count (filter #(str/includes? % "VOID") rows))) out)
       (is (str/includes? out "Acme Ltd")))
-    (is (= 1 (first (run [] "open" "INV-1999-001"))))))
+    (is (= 1 (first (run [] "open" "INV-1999-01-001"))))))
 
 (deftest logo-set-and-removed
   (set-up!)
