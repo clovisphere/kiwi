@@ -21,7 +21,7 @@ kiwi init
 ```
 
 It asks for your name, address, currency, invoice language, how you get paid, a note, the days
-until payment is due, a style and your next invoice number. Run it again to change something:
+until payment is due, a style and where the invoice count starts. Run it again to change something:
 Enter keeps what is in `[brackets]`.
 
 ## Add or fix a client
@@ -85,14 +85,14 @@ An issued invoice is never changed or deleted.
 
 - **In the browser:** press **Edit**, correct the form and save. You get a new number, and the
   old invoice is stamped VOID.
-- **In the terminal:** `kiwi void INV-2026-12-001`, then `kiwi new`.
+- **In the terminal:** `kiwi void ACME-261226-001`, then `kiwi new`.
 
 Send your client the new PDF.
 
 ## Bill the same thing again
 
 ```sh
-kiwi copy INV-2026-12-001
+kiwi copy ACME-261226-001
 ```
 
 Same client, items, tax and discount, dated today with a new number. The PO number is left
@@ -141,8 +141,11 @@ It applies to new invoices; older ones keep the logo they had.
 
 ## Carry on from your old numbering
 
-Run `kiwi init` (or open **Settings** in the browser) and set **Next invoice number**, say
-`57`. Your next invoice is `INV-<year>-<month>-057`, then `058`, and each new month starts at `001`.
+Run `kiwi init` (or open **Settings** in the browser) and set **Start the invoice count at**, say
+`57`. Your next invoice ends in `057`.
+
+A number names the client, then the date: `ACME-261226-001` is Acme's first invoice of
+December 2026, made on the 26th. Each client counts from `001` again every month.
 You can skip ahead, but not back to a number already used.
 
 ## Back up or move your data

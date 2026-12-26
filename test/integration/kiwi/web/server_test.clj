@@ -47,8 +47,8 @@
 (deftest every-page-opens
   (post "/invoices" form)
   (doseq [uri ["/" "/new" "/clients" "/logo" "/settings"
-               "/invoices/INV-2026-12-001/edit" "/invoices/INV-2026-12-001/void"]]
-    (let [uri (str/replace uri "INV-2026-12-001" (:number (first (invoices))))]
+               "/invoices/ACME-261226-001/edit" "/invoices/ACME-261226-001/void"]]
+    (let [uri (str/replace uri "ACME-261226-001" (:number (first (invoices))))]
       (is (= 200 (:status (request :get uri))) uri))))
 
 (deftest another-sites-name-for-this-server-is-refused
@@ -109,7 +109,7 @@
     (is (= 200 (:status (request :get (str "/invoices/" number ".pdf")))))
     (is (= 404 (:status (request :get "/invoices/..%2Fconfig.pdf"))))
     (is (= 404 (:status (request :get "/invoices/../config.edn"))))
-    (is (= 404 (:status (request :get "/invoices/INV-1999-01-001.pdf"))))))
+    (is (= 404 (:status (request :get "/invoices/ACME-990101-001.pdf"))))))
 
 (deftest remembered-items-come-back-for-a-client
   (post "/invoices" form)

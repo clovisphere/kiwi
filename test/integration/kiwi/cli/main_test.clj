@@ -63,7 +63,7 @@
   (set-up!)
   (let [[code out] (run [] "new" "acme" "--item" "Consulting, 12h @ 80" "--item" "Hosting, 1 @ 40" "--tax" "16")]
     (is (= 0 code))
-    (is (str/includes? out "Created INV-"))
+    (is (str/includes? out "Created ACME-"))
     (is (str/includes? out "KES 1,160.00"))
     (is (= 2 (count (:items (first (invoices))))))))
 
@@ -124,7 +124,7 @@
       (is (re-find #"VOID" (first (filter #(str/includes? % number) rows))) out)
       (is (= 1 (count (filter #(str/includes? % "VOID") rows))) out)
       (is (str/includes? out "Acme Ltd")))
-    (is (= 1 (first (run [] "open" "INV-1999-01-001"))))))
+    (is (= 1 (first (run [] "open" "ACME-990101-001"))))))
 
 (deftest logo-set-and-removed
   (set-up!)

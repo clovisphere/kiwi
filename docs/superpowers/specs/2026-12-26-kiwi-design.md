@@ -40,9 +40,9 @@ kiwi client list
 kiwi new                           # guided: client, currency, items, then the optional extras
 kiwi new acme --item "Consulting, 12h @ 80" [--item "..."] [--tax 16] [--discount 10] [--currency USD] [--due 30] [--note "..."] [--po PO-77] [--payment "..."] [--date 2026-12-20] [--style fresh]
 kiwi list                          # number, date, client, total, VOID if voided
-kiwi copy INV-2026-12-001             # same client and items, today's date, new number
-kiwi void INV-2026-12-001             # keeps the number, stamps the PDF VOID
-kiwi open INV-2026-12-001             # open the PDF
+kiwi copy ACME-261226-001             # same client and items, today's date, new number
+kiwi void ACME-261226-001             # keeps the number, stamps the PDF VOID
+kiwi open ACME-261226-001             # open the PDF
 kiwi logo ~/me/logo.png           # use your own logo (--remove goes back to kiwi's)
 kiwi serve [--port 8080]
 ```
@@ -87,7 +87,7 @@ that change data must be rejected unless they come from kiwi's own pages.
 - Guided `kiwi new`: client, currency (client's default pre-selected), items until a blank
   line, then discount, tax, due days, PO number, date and note. Enter skips each extra.
 - PO number is left off the invoice when empty. The date defaults to today; the due date and
-  the month in the number follow the invoice date.
+  the date in the number follow the invoice date.
 - One block of payment details (mode of payment), saved once and printed on every invoice.
   It can be changed for a single invoice (`--payment`, a pre-filled web field, or in guided
   `new`, where Enter keeps it). The saved one is not affected.
@@ -140,12 +140,12 @@ logos/                # copies of your logos
 config.edn            # name, address, email, tax ID, payment details, logo,
                       # default currency, due days, note
 clients.edn           # id, name, address, email, tax ID
-invoices/INV-2026-12-001.edn   # full snapshot: sender, client, items, totals
-invoices/INV-2026-12-001.pdf
+invoices/ACME-261226-001.edn   # full snapshot: sender, client, items, totals
+invoices/ACME-261226-001.pdf
 ```
 - An invoice snapshots sender and client, so later edits do not change old invoices.
-- Numbers are `INV-<year>-<month>-<3 digits>`, restarting each month. `config.edn` can set the
-  starting number to continue from your current generator. An existing invoice is
+- Numbers are `<CLIENT ID>-<yymmdd>-<3 digits>`, counted per client and restarting each
+  month. `config.edn` can raise the next count, to continue from your current generator. An existing invoice is
   never overwritten.
 - Money uses exact decimals, never floating point. Line totals and tax are rounded
   half-up to the currency's decimals.

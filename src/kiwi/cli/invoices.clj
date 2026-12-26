@@ -132,7 +132,7 @@
   [home]
   (if-let [invoices (seq (invoices/all home))]
     (doseq [{:keys [number date client void] :as invoice} invoices]
-      (println (format "🧾 %s  %s  %-28s %s%s"
+      (println (format "🧾 %-22s  %s  %-28s %s%s"
                        number date (:name client) (:total (view/view invoice)) (if void "  VOID" ""))))
     (println "No invoices yet. Try: kiwi new")))
 

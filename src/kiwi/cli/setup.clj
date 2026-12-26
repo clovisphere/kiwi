@@ -8,8 +8,7 @@
             [kiwi.lib.payment :as payment]
             [kiwi.service.clients :as clients]
             [kiwi.service.settings :as settings]
-            [kiwi.lib.errors :refer [fail]])
-  (:import (java.time LocalDate)))
+            [kiwi.lib.errors :refer [fail]]))
 
 (defn- ask-method [{:keys [label fields kind]}]
   (println (str "   " label))
@@ -56,7 +55,7 @@
                                                   #(settings/check-setting :due %))
                          :style (prompt/ask-checked "🎨 Style (fresh, classic, bold)" (:style config "fresh")
                                                     #(settings/check-setting :style %))
-                         :next-number (prompt/ask-checked "🔢 Next invoice number" (settings/next-number home (LocalDate/now))
+                         :next-number (prompt/ask-checked "🔢 Start the invoice count at" (:next-number config 1)
                                                           #(settings/check-setting :next-number %)))]
       (settings/save-config! home (merge config answers))
       (println "✅ Saved. Next: kiwi client add <id>"))))

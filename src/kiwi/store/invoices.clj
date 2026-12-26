@@ -1,44 +1,30 @@
 (ns kiwi.store.invoices
   "The files of issued invoices: an EDN and a PDF per number."
   (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [kiwi.store.files :as files])
   (:import (java.nio.file FileAlreadyExistsException)))
 
-(def ^:private number-pattern #"INV-(\d{4}-\d{2})-(\d{3,})")
+;; ACME-261226-001; looser than that so invoices numbered the older ways are still found
+(def ^:private number-pattern #"[A-Z0-9-]+-\d{3,}")
 
 (defn file
   "Where invoice `number` keeps its `extension` file."
   [home number extension]
   (str (fs/path home "invoices" (str number "." extension))))
 
-(defn- number-key
-  "What numbers sort by: the month, then the sequence within it."
-  [number]
-  (let [[_ month n] (re-matches number-pattern number)]
-    [month (parse-long n)]))
-
-(defn- used-numbers
-  "Every [month sequence] that has a file, so no invoice or PDF is ever overwritten."
-  [home]
-  (let [dir (fs/path home "invoices")]
-    (when (fs/exists? dir)
-      (for [file (fs/list-dir dir)
-            :let [[_ month n] (re-matches #"INV-(\d{4}-\d{2})-(\d{3,})\.(?:edn|pdf)" (fs/file-name file))]
-            :when month]
-        [month (parse-long n)]))))
-
 (defn all
-  "Every issued invoice, oldest number first."
+  "Every issued invoice, oldest date first."
   [home]
   (let [dir (fs/path home "invoices")]
     (if-not (fs/exists? dir)
       []
       (->> (fs/list-dir dir)
-           (map str)
-           (filter #(re-matches (re-pattern (str ".*/" number-pattern "\\.edn")) %))
+           (filter #(and (= "edn" (fs/extension %))
+                         (re-matches number-pattern (fs/strip-ext (fs/file-name %)))))
            ;; an empty file is a number claimed by an invoice still being made
-           (keep files/read-edn)
-           (sort-by (comp number-key :number))
+           (keep #(files/read-edn (str %)))
+           (sort-by (juxt :date :number))
            vec))))
 
 (defn find-one
@@ -65,26 +51,29 @@
   (fs/delete-if-exists (file home number "edn"))
   (fs/delete-if-exists (file home number "pdf")))
 
-(defn numbered?
-  "Whether any invoice has ever taken a number."
-  [home]
-  (boolean (seq (used-numbers home))))
-
-(defn next-number
-  "The sequence the next invoice of `month` (\"2026-12\") gets: after the last one, or
-  `at-least` if higher."
-  [home month at-least]
-  (let [taken (keep (fn [[m n]] (when (= m month) n)) (used-numbers home))]
+(defn- next-sequence
+  "One after the client's last invoice of the month, or `at-least` if higher. Any file counts,
+  so no invoice or PDF is ever overwritten."
+  [home client-id date at-least]
+  (let [month (str (str/upper-case client-id) "-" (subs date 2 4) (subs date 5 7))
+        pattern (re-pattern (str month "\\d{2}-(\\d{3,})"))
+        taken (for [file (fs/list-dir (fs/path home "invoices"))
+                    :let [[_ n] (re-matches pattern (fs/strip-ext (fs/file-name file)))]
+                    :when n]
+                (parse-long n))]
     (max at-least (inc (apply max 0 taken)))))
 
 (defn claim-number!
-  "Take the next free number of `month` by creating its file, so two invoices can never share
-  one. `at-least` is the lowest sequence you asked for."
-  [home month at-least]
+  "Take the client's next free number by creating its file, so two invoices can never share
+  one. `date` is the invoice's (\"2026-12-26\"); `at-least` is the lowest sequence you asked for."
+  [home client-id date at-least]
   (fs/create-dirs (fs/path home "invoices"))
-  (let [number (format "INV-%s-%03d" month (next-number home month at-least))]
+  (let [number (format "%s-%s-%03d"
+                       (str/upper-case client-id)
+                       (subs (str/replace date "-" "") 2)
+                       (next-sequence home client-id date at-least))]
     (try
       (fs/create-file (file home number "edn"))
       number
       (catch FileAlreadyExistsException _
-        (claim-number! home month at-least)))))
+        (claim-number! home client-id date at-least)))))

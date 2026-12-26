@@ -115,7 +115,8 @@
   "Make the invoice: take a number, write the PDF and save. A failure leaves nothing behind."
   [home request today]
   (let [invoice (build home request today)
-        number (store/claim-number! home (subs (:date invoice) 0 7) (:next-number (settings/config! home)))
+        number (store/claim-number! home (:client-id request) (:date invoice)
+                                    (:next-number (settings/config! home)))
         invoice (assoc invoice :number number)]
     (try
       (render! home invoice (store/file home number "pdf"))

@@ -75,9 +75,9 @@ kiwi new acme --item "Consulting, 12h @ 80" --item "Hosting, 1 @ 40" --tax 16
 |---|---|
 | `kiwi new` | make an invoice |
 | `kiwi list` | every invoice, newest last |
-| `kiwi open INV-2026-12-001` | open the PDF |
-| `kiwi copy INV-2026-12-001` | bill the same again, with a new number |
-| `kiwi void INV-2026-12-001` | keep the number, stamp the PDF VOID |
+| `kiwi open ACME-261226-001` | open the PDF |
+| `kiwi copy ACME-261226-001` | bill the same again, with a new number |
+| `kiwi void ACME-261226-001` | keep the number, stamp the PDF VOID |
 | `kiwi client add acme`, `kiwi client list` | your clients |
 | `kiwi logo ~/logo.png` | your own logo; `--remove` for kiwi's |
 | `kiwi serve` | the web page, at http://127.0.0.1:8080 |

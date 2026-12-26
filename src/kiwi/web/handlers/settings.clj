@@ -8,8 +8,7 @@
             [kiwi.service.settings :as settings]
             [kiwi.web.http :as http :refer [field]]
             [kiwi.web.views.settings :as views])
-  (:import (java.time LocalDate)
-           (java.util Base64)))
+  (:import (java.util Base64)))
 
 (defn logo-page
   "The logo form."
@@ -39,9 +38,7 @@
   "The settings form. `problem` carries a message and what was typed."
   [{:keys [home token]} & [{:keys [values] :as problem}]]
   (let [country (currency/system-country)
-        config (merge (settings/load-config home)
-                      {:next-number (settings/next-number home (LocalDate/now))}
-                      values)]
+        config (merge (settings/load-config home) values)]
     (views/settings-page (assoc problem
                                 :config (assoc config :suggested (currency/for-country country))
                                 :token token :styles settings/styles :country country))))

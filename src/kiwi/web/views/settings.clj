@@ -49,7 +49,7 @@
          (textarea "Note on every invoice (optional)" "note" (:note config) 2)
          [:div.pair
           (input "Days until payment is due" "due" (str (:due config 14)))
-          (input "Next invoice number" "next-number" (str (:next-number config 1)))]
+          (input "Start the invoice count at" "next-number" (str (:next-number config 1)))]
          (select "Invoice language" "lang" (:lang config "en") lang/languages)
          (select "Style" "style" (:style config "fresh") (for [style styles] [style style]))
          [:button.primary "Save"]]))

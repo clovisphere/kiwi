@@ -11,14 +11,14 @@
   (let [items (priced [{:description "Payment integration consulting" :qty 12M :unit "h" :price 8000M}
                        {:description "API design review" :qty 4M :unit "h" :price 8000M}
                        {:description "Hosting and monitoring, December" :qty 1M :unit nil :price 4500M}])]
-    {:number "INV-2026-12-001" :date "2026-12-26" :due-date "2027-01-09" :currency "KES"
+    {:number "ACME-261226-001" :date "2026-12-26" :due-date "2027-01-09" :currency "KES"
      :po "" :void false :logo nil
      :sender {:name "Jane Example" :address "14 Sample Road, Kilimani\nNairobi, Kenya"
               :email "jane@example.com" :tax-id "P000000000X"}
      :client {:name "Acme Logistics Ltd" :address "2 Demo Street, Industrial Area\nNairobi, Kenya"
               :email "accounts@example.org" :tax-id ""}
      :items items :subtotal 132500M :discount-rate 0M :discount 0M :tax-rate 0M :tax 0M :total 132500M
-     :payment (str "M-PESA\nPaybill: 000000\nAccount: INV-2026-12-001\n\n"
+     :payment (str "M-PESA\nPaybill: 000000\nAccount: ACME-261226-001\n\n"
                    "Bank transfer\nBank: Example Bank\nAccount name: Jane Example\nAccount no.: 0000000000")
      :note "Thank you! Covers work done in December."}))
 
