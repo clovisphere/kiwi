@@ -70,7 +70,8 @@ docs/                    # design and plans
 mistakes: a large suite doesn't by itself make a solid app.
 
 - **Every test earns its place.** Before writing one, name the mistake in the product that
-  would make it fail. If there's none, don't write it.
+  would make it fail. If there's none, don't write it. Never add tests to raise a count or
+  coverage, or ones that only repeat the code back. Each test validates a real scenario.
 - **Assert on behaviour that can fail:** what a person would see. A check that something
   failed also checks why.
 - **A flaky test is a bug.** Find the cause and fix it; never retry or skip it. Wait for
@@ -107,11 +108,13 @@ All commits must follow [Conventional Commits](https://www.conventionalcommits.o
 - **`!`:** optional, marks a breaking change
 - **subject:** imperative mood, no period; the whole line is at most 72 characters
 
-Commit or push only when asked.
+Commit or push only when asked. Git hooks in `.githooks/` check commit messages and branch
+names (`make install` turns them on); never bypass them.
 
 ## Branches
 
-- `development` is the default branch; `main` is the release branch.
+- `development` is the default branch; `main` is the release branch. `main` is protected
+  on GitHub: changes arrive only by pull request, with no force-push or deletion.
 - Name other branches `<type>/<slug>`: a commit type and lowercase words joined by hyphens.
 - Keep `development` linear, and delete a branch once it's merged.
 
