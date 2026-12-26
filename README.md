@@ -6,9 +6,6 @@
 
 <p align="center">Good-looking invoices, quickly, from your terminal or a local web page.</p>
 
-> 🚧 **Work in progress.** The three invoice styles render today. The `kiwi` command and the
-> web page are not built yet.
-
 ## 🎨 Styles
 
 | `classic` | `fresh` (default) | `bold` |
@@ -17,7 +14,7 @@
 
 The people and numbers in the samples are made up.
 
-## 🚀 Try it
+## 🚀 Install
 
 You need two tools: [Babashka](https://babashka.org) and [Typst](https://typst.app).
 With [Homebrew](https://brew.sh):
@@ -32,9 +29,63 @@ gets the versions kiwi is developed with.
 ```sh
 git clone https://github.com/clovisphere/kiwi.git
 cd kiwi
-make install   # checks the tools are there and turns on the Git hooks
-make sample    # renders the samples into out/
+make install                                  # checks the two tools are there
+ln -s "$PWD/bin/kiwi" ~/.local/bin/kiwi       # any folder on your PATH will do
 ```
+
+## 🧾 Your first invoice
+
+```sh
+kiwi init                # your details, currency and how you get paid
+kiwi client add acme     # who you bill
+kiwi new                 # answers a few questions, then writes the PDF
+```
+
+Enter skips anything optional. Discount and tax are 0 unless you say otherwise. In Kenya,
+`kiwi init` offers ready-made M-Pesa blocks.
+
+Or in one line:
+
+```sh
+kiwi new acme --item "Consulting, 12h @ 80" --item "Hosting, 1 @ 40" --tax 16
+```
+
+An item is `description, quantity @ price`; add `h` to the quantity for hours. Write figures
+without thousands separators (`8000`, not `8,000`). Other flags: `--discount`, `--currency`,
+`--due` (days), `--date`, `--po`, `--note`, `--payment`, `--style`, `--lang`.
+
+## ⌨️ Commands
+
+| Command | What it does |
+|---|---|
+| `kiwi list` | every invoice, newest last |
+| `kiwi open INV-2026-001` | opens the PDF |
+| `kiwi copy INV-2026-001` | same client and items, today's date, new number |
+| `kiwi void INV-2026-001` | keeps the number and stamps the PDF VOID |
+| `kiwi client list` | your clients |
+| `kiwi logo ~/logo.png` | your own logo (PNG, JPG or SVG); `--remove` for kiwi's |
+| `kiwi serve` | the web page, on this computer only |
+| `kiwi help` | everything |
+
+An issued invoice is never edited or deleted. To correct one from the command line, void it
+and make a new one.
+
+## 🌐 In the browser
+
+```sh
+kiwi serve               # then open http://127.0.0.1:8080
+```
+
+One form with the PDF previewed beside it as you type. **Edit** on an invoice opens the same
+form filled in; saving issues a new number and voids the old one.
+
+## 🇫🇷 French invoices
+
+Invoices print in English or French. Set yours in `kiwi init`, one per client in
+`kiwi client add`, or one invoice with `--lang fr`. The command and the web page stay in
+English, and what you type is printed as typed.
+
+<img src="docs/images/french.png" alt="Sample invoice in French" width="260">
 
 ## 💳 How payment details are laid out
 
@@ -51,20 +102,19 @@ Bank: Example Bank
 Account no.: 0000000000
 ```
 
-## 🗺️ Coming next
+## 📁 Your data
 
-- ⌨️ `kiwi new`: guided or one-line invoices, with `copy` and `void`
-- 🧠 Remembers what you billed a client recently
-- 💱 Pick your currency from a list, suggested from your country
-- 🖼️ Your own logo, or kiwi's
-- 🌐 A local web page, on your machine only, with a live preview and editing
+Everything lives in `~/.kiwi/` (set `KIWI_HOME` to move it): plain text files plus the PDFs.
+Back up that folder. Already numbering invoices elsewhere? `kiwi init` asks for the next
+number (`:next-number` in `config.edn`).
 
 Ideas for later are in [TODO.md](TODO.md), and the [design](docs/superpowers/specs/2026-12-26-kiwi-design.md)
 explains the choices.
 
 ## 🛠️ Contributing
 
-Run `make` to see every command. `make test` runs the tests and `make lint` checks the code
+Run `make` to see every command, and `make install` once to turn on the Git hooks. `make test`
+runs the tests and `make lint` checks the code
 (it also needs [clj-kondo](https://github.com/clj-kondo/clj-kondo)). See [AGENTS.md](AGENTS.md)
 and [STYLES.md](STYLES.md).
 

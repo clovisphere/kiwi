@@ -14,10 +14,9 @@ Keep the codebase simple, clean, and concise.
 
 ## Status
 
-The [design](docs/superpowers/specs/2026-12-26-kiwi-design.md) and the
-[build plan](docs/superpowers/plans/2026-12-26-kiwi.md) are written; no code yet. Read the
-design before changing behaviour. The structure and commands below are what the plan
-builds.
+The command, the web page and English and French invoices work. Read the
+[design](docs/superpowers/specs/2026-12-26-kiwi-design.md) before changing behaviour; the
+[build plan](docs/superpowers/plans/2026-12-26-kiwi.md) is how it was built.
 
 ## Commands
 
@@ -37,7 +36,8 @@ make help               # everything else
 
 ```
 bin/kiwi                 # the command people run
-src/kiwi/                # money, store, pdf, cli, web
+src/kiwi/                # money, currency, lang, payment, store, pdf, cli, web
+resources/               # currency list, web page CSS and JavaScript
 templates/               # the invoice styles: classic, fresh, bold
 assets/logo.svg          # kiwi's logo: README, favicon, default on invoices
 fonts/                   # bundled fonts and their licence
