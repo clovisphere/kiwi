@@ -43,6 +43,11 @@ sample:
 	@echo "🎨 Painting samples..."
 	@bb -m samples
 
+.PHONY: serve
+## serve: 🌐 Open the web page on this computer. PORT=8080 by default.
+serve:
+	@bin/kiwi serve $(if $(PORT),--port $(PORT))
+
 # --------------------------
 # 🧪 Testing
 # --------------------------

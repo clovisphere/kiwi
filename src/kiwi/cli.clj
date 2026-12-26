@@ -8,7 +8,8 @@
             [kiwi.money :as money]
             [kiwi.payment :as payment]
             [kiwi.pdf :as pdf]
-            [kiwi.store :as store])
+            [kiwi.store :as store]
+            [kiwi.web :as web])
   (:import (java.time LocalDate)))
 
 (def ^:private usage
@@ -25,7 +26,8 @@
   kiwi copy <number>        same client and items, today's date
   kiwi void <number>        keep the number, stamp it VOID
   kiwi open <number>        open the PDF
-  kiwi logo <file>          use your own logo (--remove for kiwi's)")
+  kiwi logo <file>          use your own logo (--remove for kiwi's)
+  kiwi serve [--port 8080]  the same, in your browser (this computer only)")
 
 (defn- fail [message]
   (throw (ex-info message {})))
@@ -305,6 +307,13 @@
               (store/set-logo! home (fs/file-name path) (fs/read-all-bytes path))
               (println "✅ Your logo is on every new invoice.")))))
 
+(defn- serve! [home args]
+  (let [port (get (:opts (cli/parse-args args {:spec {:port {:coerce :long}} :restrict true})) :port 8080)]
+    (try
+      (web/serve! home port)
+      (catch java.net.BindException _
+        (fail (str "Port " port " is taken. Try: kiwi serve --port " (inc port)))))))
+
 (defn- dispatch! [[command & args] home]
   (case command
     (nil "help" "--help" "-h") (println usage)
@@ -320,6 +329,7 @@
                (println (str "🚫 " (first args) " is now VOID.")))
     "open" (open! home (first args))
     "logo" (logo! home args)
+    "serve" (serve! home args)
     (fail (str "Unknown command: " command ". Run: kiwi help"))))
 
 (defn run

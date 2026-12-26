@@ -354,5 +354,6 @@
     (try
       (void! home number)
       (catch Exception e
-        (fail (:number replacement) " was created, but " number " could not be voided: " (ex-message e))))
+        (throw (ex-info (str (:number replacement) " was created, but " number " could not be voided: " (ex-message e))
+                        {:created (:number replacement)}))))
     replacement))
