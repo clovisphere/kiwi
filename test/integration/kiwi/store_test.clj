@@ -1,0 +1,185 @@
+(ns kiwi.store-test
+  (:require [babashka.fs :as fs]
+            [clojure.test :refer [deftest is use-fixtures]]
+            [kiwi.pdf :as pdf]
+            [kiwi.store :as store])
+  (:import (java.time LocalDate)))
+
+(def ^:dynamic *home* nil)
+
+(def config {:name "Jane Example" :address "1 Sample Road\nNairobi" :email "" :tax-id ""
+             :currency "KES" :due 14 :payment "M-PESA\nPaybill: 000000" :note "Thanks" :style "fresh"})
+
+(def request {:client-id "acme" :items [{:description "Consulting" :qty 12M :unit "h" :price 80M}]})
+
+(def today (LocalDate/of 2026 12 26))
+
+(use-fixtures :each
+  (fn [test]
+    (fs/with-temp-dir [dir {:prefix "kiwi-test-"}]
+      (binding [*home* (str dir)]
+        (store/save-config! *home* config)
+        (store/add-client! *home* {:id "acme" :name "Acme" :address "2 Demo Street"})
+        (test)))))
+
+(defn- issue!
+  ([] (issue! request today))
+  ([request] (issue! request today))
+  ([request date] (store/issue! *home* request date)))
+
+(defn- refused? [pattern f]
+  (try (f) false
+       (catch clojure.lang.ExceptionInfo e (boolean (re-find pattern (ex-message e))))))
+
+(deftest numbers-increment-and-restart-yearly
+  (is (= "INV-2026-001" (:number (issue!))))
+  (is (= "INV-2026-002" (:number (issue! request (LocalDate/of 2026 12 27)))))
+  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+
+(deftest starting-number-carries-on-from-the-old-generator
+  (store/save-config! *home* (assoc config :next-number 14))
+  (is (= "INV-2026-014" (:number (issue!))))
+  (is (= "INV-2026-015" (:number (issue!))))
+  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+
+(deftest concurrent-issues-get-distinct-numbers
+  (let [running (doall (repeatedly 4 #(future (:number (issue!)))))]
+    (is (= 4 (count (set (map deref running)))))
+    (is (= 4 (count (store/list-invoices *home*))))))
+
+(deftest failed-render-uses-no-number
+  (with-redefs [pdf/render! (fn [& _] (throw (ex-info "boom" {})))]
+    (is (refused? #"boom" #(issue!))))
+  (is (empty? (store/list-invoices *home*)))
+  (is (= "INV-2026-001" (:number (issue!)))))
+
+(deftest an-existing-pdf-is-never-overwritten
+  (fs/create-dirs (fs/path *home* "invoices"))
+  (spit (str *home* "/invoices/INV-2026-001.pdf") "sent to a client")
+  (is (= "INV-2026-002" (:number (issue!))))
+  (is (= "sent to a client" (slurp (str *home* "/invoices/INV-2026-001.pdf")))))
+
+(deftest amounts-survive-saving-exactly
+  (issue! (assoc request :tax 16M))
+  (let [saved (first (store/list-invoices *home*))]
+    (is (= [960.00M 153.60M 1113.60M] ((juxt :subtotal :tax :total) saved)))
+    (is (every? decimal? ((juxt :subtotal :tax :total) saved)))))
+
+(deftest due-date-follows-the-invoice-date
+  (is (= "2027-01-09" (:due-date (issue!))))
+  (let [backdated (issue! (assoc request :date "2025-12-20" :due 30))]
+    (is (= ["INV-2025-001" "2025-12-20" "2026-01-19"] ((juxt :number :date :due-date) backdated)))))
+
+(deftest broken-edn-names-the-file-and-is-kept
+  (spit (str *home* "/clients.edn") "[{")
+  (is (refused? #"clients\.edn" #(store/clients *home*)))
+  (is (refused? #"clients\.edn" #(store/add-client! *home* {:id "b" :name "B" :address "x"})))
+  (is (= "[{" (slurp (str *home* "/clients.edn")))))
+
+(deftest bad-input-is-refused-and-nothing-is-issued
+  (doseq [[change pattern] [[{:client-id "nobody"} #"client"]
+                            [{:items []} #"item"]
+                            [{:items [{:description " " :qty 1M :price 1M}]} #"description"]
+                            [{:items [{:description "x" :qty 0M :price 1M}]} #"Quantity"]
+                            [{:items [{:description "x" :qty 1M :price -1M}]} #"Price"]
+                            [{:tax -1M} #"Tax"]
+                            [{:discount 101M} #"Discount"]
+                            [{:due -1} #"Due"]
+                            [{:due "soon"} #"Due"]
+                            [{:date "26/12/2026"} #"Date"]
+                            [{:currency "ZZZ"} #"currency"]
+                            [{:style "neon"} #"style"]]]
+    (is (refused? pattern #(issue! (merge request change))) (pr-str change)))
+  (is (empty? (store/list-invoices *home*))))
+
+(deftest name-and-address-are-required
+  (is (refused? #"address" #(store/save-config! *home* (assoc config :address " "))))
+  (is (refused? #"name" #(store/add-client! *home* {:id "b" :name "" :address "x"}))))
+
+(deftest client-ids-are-safe-and-unique
+  (is (refused? #"already" #(store/add-client! *home* {:id "acme" :name "A" :address "x"})))
+  (is (refused? #"id" #(store/add-client! *home* {:id "Acme Ltd" :name "A" :address "x"}))))
+
+(deftest editing-a-client-leaves-old-invoices-alone
+  (issue!)
+  (spit (str *home* "/clients.edn") (pr-str [{:id "acme" :name "Renamed" :address "x"}]))
+  (is (= "Acme" (get-in (first (store/list-invoices *home*)) [:client :name]))))
+
+(deftest a-logo-is-copied-and-each-invoice-keeps-its-own
+  (let [original (str (fs/path *home* "mine.svg"))
+        svg "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"]
+    (spit original svg)
+    (store/set-logo! *home* "mine.svg" (fs/read-all-bytes original))
+    (fs/delete original)
+    (let [first-invoice (issue!)]
+      (store/set-logo! *home* "new.svg" (.getBytes (str svg " ")))
+      (is (not= (:logo first-invoice) (:logo (issue!))))
+      (is (fs/exists? (fs/path *home* (:logo first-invoice))))
+      (is (nil? (:logo (store/remove-logo! *home*)))))))
+
+(deftest a-wrong-or-huge-logo-is-refused
+  (let [before (store/load-config *home*)]
+    (is (refused? #"PNG" #(store/set-logo! *home* "logo.txt" (.getBytes "x"))))
+    (is (refused? #"2 MB" #(store/set-logo! *home* "logo.png" (byte-array (inc (* 2 1024 1024))))))
+    (is (= before (store/load-config *home*)))))
+
+(deftest recent-uses-only-that-clients-last-two-non-void
+  (store/add-client! *home* {:id "other" :name "Other" :address "x"})
+  (let [item (fn [name price] {:description name :qty 1M :price price})]
+    (issue! (assoc request :items [(item "Too old" 1M)]))
+    (issue! (assoc request :items [(item "Hosting" 5M) (item "Consulting" 70M)]))
+    (issue! (assoc request :items [(item "Consulting" 80M)] :currency "USD" :tax 16M))
+    (issue! (assoc request :client-id "other" :items [(item "Secret" 9M)]))
+    (store/void! *home* (:number (issue! (assoc request :items [(item "Mistake" 2M)]))))
+    (let [recent (store/recent *home* "acme")]
+      (is (= [["Consulting" 80M "USD"] ["Hosting" 5M "KES"]]
+             (map (juxt :description :price :currency) (:items recent))))
+      (is (= ["USD" 16M] ((juxt :currency :tax-rate) recent))))
+    (is (nil? (store/recent *home* "nobody")))))
+
+(deftest currency-comes-from-the-last-invoice-then-the-client-then-you
+  (is (= "KES" (:currency (store/build-invoice *home* request today))))
+  (store/add-client! *home* {:id "us" :name "US" :address "x" :currency "USD"})
+  (is (= "USD" (:currency (store/build-invoice *home* (assoc request :client-id "us") today))))
+  (issue! (assoc request :client-id "us" :currency "EUR"))
+  (is (= "EUR" (:currency (store/build-invoice *home* (assoc request :client-id "us") today)))))
+
+(deftest copy-gets-a-new-number-and-date-but-keeps-the-rest
+  (let [original (issue! (assoc request :style "bold" :po "PO-1" :tax 16M :date "2026-11-01"))
+        copy (issue! (store/copy-request *home* (:number original)))]
+    (is (= ["INV-2026-002" "2026-12-26" "" "bold" (:total original)]
+           ((juxt :number :date :po :style :total) copy)))))
+
+(deftest void-keeps-the-number-and-the-next-issue-skips-it
+  (let [number (:number (issue!))
+        before (vec (fs/read-all-bytes (store/pdf-path *home* number)))]
+    (is (:void (store/void! *home* number)))
+    (is (not= before (vec (fs/read-all-bytes (store/pdf-path *home* number)))))
+    (is (refused? #"already" #(store/void! *home* number)))
+    (is (= "INV-2026-002" (:number (issue!))))))
+
+(deftest a-failed-void-changes-nothing
+  (let [number (:number (issue!))]
+    (with-redefs [pdf/render! (fn [& _] (throw (ex-info "boom" {})))]
+      (is (refused? #"boom" #(store/void! *home* number))))
+    (is (false? (:void (first (store/list-invoices *home*)))))))
+
+(deftest replace-voids-the-old-and-issues-the-next
+  (let [old (:number (issue!))
+        new-one (store/replace! *home* old (assoc (store/edit-request *home* old) :note "Fixed") today)]
+    (is (= "INV-2026-002" (:number new-one)))
+    (is (= [true false] (map :void (store/list-invoices *home*))))))
+
+(deftest a-failed-or-impossible-replace-changes-nothing
+  (let [old (:number (issue!))]
+    (is (refused? #"Tax" #(store/replace! *home* old (assoc request :tax 500M) today)))
+    (is (= [false] (map :void (store/list-invoices *home*))))
+    (store/void! *home* old)
+    (is (refused? #"void" #(store/replace! *home* old request today)))
+    (is (= 1 (count (store/list-invoices *home*))))))
+
+(deftest only-real-invoice-numbers-reach-a-file
+  (issue!)
+  (is (store/pdf-path *home* "INV-2026-001"))
+  (is (nil? (store/pdf-path *home* "../config")))
+  (is (nil? (store/pdf-path *home* "INV-2026-999"))))
