@@ -107,8 +107,8 @@ Account no.: 0000000000
 ## 📁 Your data
 
 Everything lives in `~/.kiwi/` (set `KIWI_HOME` to move it): plain text files plus the PDFs.
-Back up that folder. Already numbering invoices elsewhere? `kiwi init` asks for the next
-number (`:next-number` in `config.edn`).
+Back up that folder. Already numbering invoices elsewhere? `kiwi init` and the settings page show the next number;
+raise it to carry on from there.
 
 Ideas for later are in [TODO.md](TODO.md), and the [design](docs/superpowers/specs/2026-12-26-kiwi-design.md)
 explains the choices.

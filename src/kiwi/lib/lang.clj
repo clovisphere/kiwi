@@ -24,7 +24,7 @@
 (defn date
   "26 Dec 2026, or 26 décembre 2026."
   [lang ^java.time.LocalDate day]
-  (str (.getDayOfMonth day) " " (nth (months lang) (dec (.getMonthValue day))) " " (.getYear day)))
+  (str (.getDayOfMonth day) (when (and (= "fr" lang) (= 1 (.getDayOfMonth day))) "er") " " (nth (months lang) (dec (.getMonthValue day))) " " (.getYear day)))
 
 (defn number
   "Turn an English-formatted number into the language's habit: 1,234.50 or 1 234,50."

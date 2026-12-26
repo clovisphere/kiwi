@@ -130,7 +130,7 @@
          ((juxt :payment :due :style :next-number) (settings/load-config *home*)))))
 
 (deftest a-logo-can-be-uploaded-and-the-wrong-file-is-refused
-  (let [data (.encodeToString (Base64/getEncoder) (.getBytes "<svg xmlns='http://www.w3.org/2000/svg'/>"))]
+  (let [data (.encodeToString (Base64/getEncoder) (.getBytes "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"))]
     (is (= 303 (:status (post "/logo" {:logo-name "me.svg" :logo-data data}))))
     (is (:logo (settings/load-config *home*)))
     (is (= 400 (:status (post "/logo" {:logo-name "me.txt" :logo-data data}))))
@@ -146,3 +146,9 @@
   (clients/add! *home* {:id "fr" :name "Société" :address "Kinshasa" :lang "fr"})
   (let [language #(:lang (json/parse-string (:body (request :get (str "/clients/" % "/recent"))) true))]
     (is (= ["fr" "en"] [(language "fr") (language "acme")]))))
+
+(deftest pressing-enter-in-a-field-issues-nothing
+  ;; a browser "presses" a form's first submit button on Enter, unless that button is disabled
+  (let [page (:body (request :get "/new"))
+        invoice-form (subs page (str/index-of page "id=\"invoice\""))]
+    (is (str/includes? (re-find #"<button[^>]*type=\"submit\"[^>]*>" invoice-form) "disabled"))))

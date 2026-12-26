@@ -48,6 +48,8 @@
           [:div.editor
            [:form#invoice {:method "post" :action action}
             (token-field token)
+            ;; Enter in a field "presses" the first submit button; a disabled one does nothing
+            [:button {:type "submit" :disabled true :hidden true :aria-hidden "true"}]
             [:div.pair
              (select "Client" "client-id" (:id client) (for [{:keys [id name]} clients] [id name]))
              (select "Currency" "currency" selected (currency-options))]

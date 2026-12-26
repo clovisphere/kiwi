@@ -110,6 +110,7 @@
     column-gutter: 4mm,
     row-gutter: 4mm,
     ..data.payment.map(method => grid.cell(
+      breakable: method.rows.len() > 30,
       fill: theme.panel-fill,
       stroke: theme.panel-stroke,
       inset: 4mm,
@@ -131,7 +132,10 @@
   )
 }
 
-#let extras(theme) = block(breakable: false, {
+// Short extras stay together; long ones must flow onto the next page, or their end is lost.
+#let long = data.note.len() + data.payment.map(method => method.rows.len() + 3).sum(default: 0) > 30
+
+#let extras(theme) = block(breakable: long, {
   if data.payment.len() > 0 { block(below: 7mm, payment(theme)) }
   if data.note.len() > 0 {
     block[#label(data.labels.notes, fill: theme.accent) \ #multiline(data.note)]

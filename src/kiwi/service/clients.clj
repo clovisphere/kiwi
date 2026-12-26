@@ -8,7 +8,7 @@
 (defn all
   "Every saved client."
   [home]
-  (vec (files/read-edn (fs/path home "clients.edn"))))
+  (vec (files/read-edn (fs/path home "clients.edn") vector?)))
 
 (defn find!
   "The client with this id, or an error."

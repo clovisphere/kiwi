@@ -120,6 +120,7 @@
     (try
       (render! home invoice (store/file home number "pdf"))
       (store/save! home invoice)
+      (settings/number-used! home)
       invoice
       (catch Exception e
         (store/discard! home number)

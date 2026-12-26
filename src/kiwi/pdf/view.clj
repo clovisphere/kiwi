@@ -63,7 +63,8 @@
      :items (for [{:keys [description qty unit price] line :total} items]
               {:description description
                :qty (str (lang/number code (plain qty)) (when unit (str " " unit)))
-               :price (amount price)
+               :price (let [places (max decimals (.scale (.stripTrailingZeros (bigdec price))))]
+                        (lang/number code (money price places)))
                :amount (amount line)})
      :currency currency
      :subtotal (amount subtotal)

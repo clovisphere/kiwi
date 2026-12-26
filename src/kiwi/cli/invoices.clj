@@ -56,8 +56,8 @@
                   price (prompt/ask-checked "   Price each" (if known (str known) "") money/parse-number)]
               (assoc quantity :description description :price price)))))
 
-(defn- ask-rate [label last-rate]
-  (prompt/ask-checked (str label " %" (when (and last-rate (pos? last-rate)) (str " (last time: " last-rate ")"))) ""
+(defn- ask-rate [label given last-rate]
+  (prompt/ask-checked (str label " %" (when (and last-rate (pos? last-rate)) (str " (last time: " last-rate ")"))) (str given)
                       #(if (or (str/blank? %) (<= (money/parse-number %) 100M))
                          %
                          (fail "It must be from 0 to 100."))))
@@ -80,11 +80,11 @@
                 (if-let [item (ask-item remembered code (empty? items))]
                   (recur (conj items item))
                   items))
-        discount (ask-rate "➖ Discount" (:discount-rate recent))
-        tax (ask-rate "🏛️  Tax" (:tax-rate recent))
-        due (prompt/ask-checked "⏳ Due in days" (:due config)
+        discount (ask-rate "➖ Discount" (:discount given) (:discount-rate recent))
+        tax (ask-rate "🏛️  Tax" (:tax given) (:tax-rate recent))
+        due (prompt/ask-checked "⏳ Due in days" (or (:due given) (:due config))
                                 #(if (re-matches #"\d{1,4}" %) % (fail "Give a number of days.")))
-        po (prompt/ask "📎 PO number (optional)")
+        po (prompt/ask "📎 PO number (optional)" (str (:po given)))
         date (prompt/ask-checked "📅 Date" (or (:date given) (str (LocalDate/now)))
                                  #(do (try (LocalDate/parse %)
                                            (catch java.time.format.DateTimeParseException _

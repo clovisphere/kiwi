@@ -149,3 +149,12 @@
     (is (= 0 code) out)
     (is (str/includes? out "80,00 KES"))
     (is (= "fr" (:lang (first (invoices)))))))
+
+(deftest guided-invoice-keeps-the-flags-you-gave
+  (set-up!)
+  (let [[code out] (run ["" "Consulting" "1" "100" "" "" "" "" "" "" "" ""]
+                        "new" "acme" "--tax" "16" "--discount" "10" "--due" "45" "--po" "PO-9")
+        invoice (first (invoices))]
+    (is (= 0 code) out)
+    (is (= [16M 10M "PO-9" 104.40M] ((juxt :tax-rate :discount-rate :po :total) invoice)))
+    (is (= (str (.plusDays (java.time.LocalDate/parse (:date invoice)) 45)) (:due-date invoice)))))

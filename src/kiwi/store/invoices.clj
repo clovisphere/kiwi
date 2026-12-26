@@ -62,22 +62,25 @@
   (fs/delete-if-exists (file home number "edn"))
   (fs/delete-if-exists (file home number "pdf")))
 
-(defn- next-number [home year first-number]
-  (let [used (used-numbers home)
-        this-year (keep (fn [[y n]] (when (= y year) n)) used)]
-    (cond
-      (seq this-year) (inc (apply max this-year))
-      (empty? used) first-number
-      :else 1)))
+(defn numbered?
+  "Whether any invoice has ever taken a number."
+  [home]
+  (boolean (seq (used-numbers home))))
+
+(defn next-number
+  "The number the next invoice of `year` gets: after the last one, or `at-least` if higher."
+  [home year at-least]
+  (let [this-year (keep (fn [[y n]] (when (= y year) n)) (used-numbers home))]
+    (max at-least (inc (apply max 0 this-year)))))
 
 (defn claim-number!
   "Take the next free number by creating its file, so two invoices can never share one.
-  `first-number` is used when there are no invoices at all."
-  [home year first-number]
+  `at-least` is the lowest number you asked for."
+  [home year at-least]
   (fs/create-dirs (fs/path home "invoices"))
-  (let [number (format "INV-%d-%03d" year (next-number home year first-number))]
+  (let [number (format "INV-%d-%03d" year (next-number home year at-least))]
     (try
       (fs/create-file (file home number "edn"))
       number
       (catch FileAlreadyExistsException _
-        (claim-number! home year first-number)))))
+        (claim-number! home year at-least)))))

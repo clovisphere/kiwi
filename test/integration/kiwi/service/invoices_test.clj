@@ -196,3 +196,34 @@
   (is (refused? #"language" #(invoices/build *home* (assoc request :lang "xx") today)))
   (let [original (issue! (assoc request :lang "en"))]
     (is (= "en" (:lang (issue! (invoices/copy-request *home* (:number original))))))))
+
+(deftest a-broken-hand-edit-is-reported-and-nothing-is-overwritten
+  (let [file (str (fs/path *home* "clients.edn"))
+        ;; the first list closes too early, so a second client trails behind it
+        broken "[{:id \"acme\" :name \"Acme\" :address \"x\"}]\n {:id \"beta\"}]"]
+    (spit file broken)
+    (is (refused? #"clients\.edn" #(clients/all *home*)))
+    (is (refused? #"clients\.edn" #(clients/add! *home* {:id "c" :name "C" :address "y"})))
+    (is (= broken (slurp file))))
+  (spit (str (fs/path *home* "config.edn")) "{:name \"Jane\"} :payment \"M-PESA\"}")
+  (is (refused? #"config\.edn" #(settings/load-config *home*))))
+
+(deftest a-new-next-number-applies-even-after-invoices-exist
+  (is (= "INV-2026-001" (:number (issue!))))
+  (settings/save-config! *home* (assoc config :next-number 57))
+  (is (= "INV-2026-057" (:number (issue!))))
+  (is (= "INV-2026-058" (:number (issue!))))
+  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+
+(deftest a-next-number-already-passed-is-refused
+  (settings/save-config! *home* (assoc config :next-number 14))
+  (issue!)
+  (is (refused? #"15" #(settings/save-config! *home* (assoc config :next-number 3) today)))
+  ;; saving the number the form showed asks for nothing, so the new year still starts at 1
+  (settings/save-config! *home* (assoc config :next-number 15) today)
+  (is (= "INV-2027-001" (:number (issue! request (LocalDate/of 2027 1 2))))))
+
+(deftest a-logo-that-is-not-a-picture-is-refused-before-it-breaks-invoices
+  (is (refused? #"picture" #(settings/set-logo! *home* "logo.png" (.getBytes "not a picture"))))
+  (is (nil? (:logo (settings/load-config *home*))))
+  (is (:number (issue!))))

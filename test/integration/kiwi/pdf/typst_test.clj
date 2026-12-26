@@ -2,6 +2,7 @@
   (:require [babashka.fs :as fs]
             [kiwi.pdf.view :as view]
             [kiwi.pdf.typst :as typst]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is]]))
 
 (def sample-invoice
@@ -104,3 +105,25 @@
     (is (= "Remise (10\u00a0%)" (:label (:discount v))))
     (is (= "N° fiscal : X1" (last (:lines (:client v))))))
   (is (= "Invoice" (:invoice (:labels (view/view sample-invoice))))))
+
+(defn- all-pages [invoice]
+  (let [dir (fs/create-temp-dir)]
+    (typst/compile! invoice (str (fs/path dir "page-{p}.png")))
+    (mapv #(vec (fs/read-all-bytes %)) (sort (map str (fs/list-dir dir "*.png"))))))
+
+(deftest the-last-line-of-long-notes-and-payment-details-is-printed
+  (let [numbered (fn [n] (str/join "\n" (map #(str "Line " %) (range n))))
+        methods (fn [n] (str/join "\n\n" (map #(str "Bank " % "\nAccount: 1") (range n))))]
+    (doseq [[field text] [[:note (numbered 90)] [:payment (methods 30)] [:payment (numbered 90)]]]
+      (is (not= (all-pages (assoc sample-invoice field (str text "\nLast AAAA")))
+                (all-pages (assoc sample-invoice field (str text "\nLast BBBB"))))
+          (str field)))))
+
+(deftest a-price-finer-than-the-currency-is-shown-in-full
+  (let [v (view/view (assoc sample-invoice :currency "UGX"
+                            :items [{:description "Bolts" :qty 10M :price 10.5M :total 105M}]))]
+    (is (= ["10.5" "105"] ((juxt :price :amount) (first (:items v)))))))
+
+(deftest french-says-premier
+  (let [date #(:date (view/view (assoc sample-invoice :lang "fr" :date %)))]
+    (is (= ["1er janvier 2027" "2 janvier 2027"] (map date ["2027-01-01" "2027-01-02"])))))
