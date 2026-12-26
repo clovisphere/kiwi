@@ -53,9 +53,13 @@ kiwi serve [--port 8080]
 
 ## Web
 `kiwi serve` listens on 127.0.0.1 only. Server-rendered pages:
-- Invoice list, with a link to each PDF, and copy and void buttons.
-- New invoice: client picker, item rows, discount, tax, currency, due days, note. A preview shows
-  the real PDF; previewing does not use up an invoice number.
+- Invoice list, with a link to each PDF, and edit, copy and void buttons.
+- One invoice form for new, copy and edit: client picker, item rows, discount, tax, currency, due
+  days, note. The real PDF is previewed beside it and refreshes after a pause in typing;
+  previewing does not use up an invoice number. The preview never has to be used to create.
+- Edit opens the form pre-filled. Creating the corrected invoice gives it the next number and
+  voids the old one. Leaving the form, or a failure, changes nothing. A voided invoice cannot be
+  edited (copy it instead). Edit is web only; in the CLI, use `void` then `copy`.
 - Clients: list and add.
 - Logo: upload your own, or remove it.
 
@@ -90,6 +94,9 @@ that change data must be rejected unless they come from kiwi's own pages.
 - In Kenya (detected as for currency), `init` and the web settings offer M-Pesa Paybill,
   Till (Buy Goods), Send Money and bank transfer, one or more, and build the payment text
   from the numbers you enter. It stays ordinary editable text. kiwi does not connect to M-Pesa.
+- Each method of payment prints in its own container with labels and values aligned. In the
+  text, a blank line separates methods, a first line without a colon is the title
+  ("M-PESA"), and `Label: value` lines become aligned rows.
 - Notes: optional free text per invoice, several lines, pre-filled from your default note.
   Payment and Notes are left off the page when empty.
 

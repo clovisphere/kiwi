@@ -1,0 +1,24 @@
+{:paths ["src" "resources" "dev" "test/unit" "test/integration" "test/e2e"]
+ :tasks
+ {:requires ([babashka.fs :as fs]
+             [clojure.string :as str]
+             [clojure.test :as t])
+  test {:doc "Run every test level, or one: bb test unit"
+        :task (let [levels (or (seq *command-line-args*) ["unit" "integration" "e2e"])
+                    namespaces (for [level levels
+                                     file (sort (map str (fs/glob (str "test/" level) "**_test.clj")))]
+                                 (-> file
+                                     (str/replace (str "test/" level "/") "")
+                                     (str/replace ".clj" "")
+                                     (str/replace "/" ".")
+                                     (str/replace "_" "-")
+                                     symbol))]
+                (run! require namespaces)
+                (let [{:keys [fail error]} (if (seq namespaces) (apply t/run-tests namespaces) {:fail 0 :error 0})]
+                  (System/exit (if (zero? (+ fail error)) 0 1))))}
+  format {:doc "Check formatting, or fix it: bb format fix"
+          :task (do (babashka.deps/add-deps '{:deps {dev.weavejester/cljfmt {:mvn/version "0.16.6"}}})
+                    ((requiring-resolve (if (= ["fix"] *command-line-args*)
+                                          'cljfmt.tool/fix
+                                          'cljfmt.tool/check))
+                     {:paths ["src" "dev" "test" "bb.edn"]}))}}}
